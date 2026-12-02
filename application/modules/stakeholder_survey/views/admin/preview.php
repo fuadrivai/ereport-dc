@@ -193,32 +193,106 @@
           <span class="question-number"><?= $index + 1; ?></span>
           <span class="question-label">
             <?= htmlspecialchars($question['question']); ?>
+            <?php if (!empty($question['question_indonesian'])): ?>
+              <br><small><em><?= htmlspecialchars($question['question_indonesian']); ?></em></small>
+            <?php endif; ?>
             <?php if ($question['is_required'] === 'Y'): ?>
               <span class="required-mark">*</span>
             <?php endif; ?>
           </span>
         </div>
 
-        <?php if ($question['question_type'] === 'RATING'): ?>
-          <div class="rating-preview" aria-label="Rating from 1 to 5">
-            <?php for ($i = 1; $i <= 5; $i++): ?>
-              <?php $label = isset($question['options'][$i - 1]) ? $question['options'][$i - 1]['option_label'] : 'Rating ' . $i; ?>
+        <?php if ($question['question_type'] === 'RATING_MATRIX'): ?>
+          <div class="table-responsive">
+            <table class="table table-bordered">
+              <thead>
+                <tr>
+                  <th></th>
+                  <?php foreach ($question['options'] as $index => $option): ?>
+                    <th class="text-center">
+                      <?= $index + 1; ?><br>
+                      <?= htmlspecialchars($option['option_label']); ?>
+                      <?php if (!empty($option['option_label_indonesian'])): ?>
+                        <br><small><em><?= htmlspecialchars($option['option_label_indonesian']); ?></em></small>
+                      <?php endif; ?>
+                    </th>
+                  <?php endforeach; ?>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($question['items'] as $item): ?>
+                  <tr>
+                    <th>
+                      <?= htmlspecialchars($item['item_label']); ?>
+                      <?php if (!empty($item['item_label_indonesian'])): ?>
+                        <br><small><em><?= htmlspecialchars($item['item_label_indonesian']); ?></em></small>
+                      <?php endif; ?>
+                    </th>
+                    <?php foreach ($question['options'] as $option): ?>
+                      <td class="text-center"><input type="radio" disabled></td>
+                    <?php endforeach; ?>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <div class="preview-target">
+            <strong><?= htmlspecialchars($question['comment_prompt']); ?></strong>
+            <?php if (!empty($question['comment_prompt_indonesian'])): ?>
+              <br><em><?= htmlspecialchars($question['comment_prompt_indonesian']); ?></em>
+            <?php endif; ?>
+            <textarea class="form-control preview-essay" disabled></textarea>
+          </div>
+        <?php elseif ($question['question_type'] === 'RATING'): ?>
+          <div class="rating-preview" aria-label="Rating from 1 to <?= count($question['options']); ?>">
+            <?php foreach ($question['options'] as $index => $option): ?>
+              <?php $i = $index + 1; ?>
               <div style="text-align:center;">
                 <span><?= $i; ?></span>
-                <div style="max-width:90px;margin-top:5px;font-size:11px;color:#738396;"><?= htmlspecialchars($label); ?></div>
+                <div style="max-width:90px;margin-top:5px;font-size:11px;color:#738396;"><?= htmlspecialchars($option['option_label']); ?></div>
+                <?php if (!empty($option['option_label_indonesian'])): ?>
+                  <div style="max-width:90px;font-size:10px;font-style:italic;color:#738396;"><?= htmlspecialchars($option['option_label_indonesian']); ?></div>
+                <?php endif; ?>
               </div>
-            <?php endfor; ?>
+            <?php endforeach; ?>
           </div>
         <?php elseif ($question['question_type'] === 'CHECKBOX'): ?>
           <div class="radio-preview">
             <?php foreach ($question['options'] as $option): ?>
-              <label><input type="checkbox" disabled> <?= htmlspecialchars($option['option_label']); ?></label>
+              <label>
+                <input type="checkbox" disabled> <?= htmlspecialchars($option['option_label']); ?>
+                <?php if (!empty($option['option_label_indonesian'])): ?>
+                  <br><small><em><?= htmlspecialchars($option['option_label_indonesian']); ?></em></small>
+                <?php endif; ?>
+              </label>
             <?php endforeach; ?>
+          </div>
+          <?php
+            $minimum_choices = $question['min_choices'] === null ? 0 : (int) $question['min_choices'];
+            if ($question['is_required'] === 'Y') {
+              $minimum_choices = max(1, $minimum_choices);
+            }
+          ?>
+          <div class="preview-target">
+            <?php if ($minimum_choices > 0 && $question['max_choices'] !== null): ?>
+              Choose <?= $minimum_choices; ?> to <?= (int) $question['max_choices']; ?> options.
+            <?php elseif ($minimum_choices > 0): ?>
+              Choose at least <?= $minimum_choices; ?> option(s).
+            <?php elseif ($question['max_choices'] !== null): ?>
+              Choose up to <?= (int) $question['max_choices']; ?> option(s).
+            <?php else: ?>
+              Choose any number of options.
+            <?php endif; ?>
           </div>
         <?php elseif ($question['question_type'] === 'RADIO'): ?>
           <div class="radio-preview">
             <?php foreach ($question['options'] as $option): ?>
-              <label><input type="radio" disabled> <?= htmlspecialchars($option['option_label']); ?></label>
+              <label>
+                <input type="radio" disabled> <?= htmlspecialchars($option['option_label']); ?>
+                <?php if (!empty($option['option_label_indonesian'])): ?>
+                  <br><small><em><?= htmlspecialchars($option['option_label_indonesian']); ?></em></small>
+                <?php endif; ?>
+              </label>
             <?php endforeach; ?>
           </div>
         <?php else: ?>

@@ -57,7 +57,7 @@ class Stakeholder_survey_model extends CI_Model
         $questions = $this->db->get()->result_array();
 
         foreach ($questions as &$question) {
-            if (in_array($question['question_type'], array('RADIO', 'CHECKBOX', 'RATING'), true)) {
+            if (in_array($question['question_type'], array('RADIO', 'CHECKBOX', 'RATING', 'RATING_MATRIX'), true)) {
                 $question['options'] = $this->db
                     ->where('question_id', (int) $question['id'])
                     ->order_by('sort_order', 'ASC')
@@ -67,6 +67,14 @@ class Stakeholder_survey_model extends CI_Model
             } else {
                 $question['options'] = array();
             }
+            $question['items'] = $question['question_type'] === 'RATING_MATRIX'
+                ? $this->db
+                    ->where('question_id', (int) $question['id'])
+                    ->order_by('sort_order', 'ASC')
+                    ->order_by('id', 'ASC')
+                    ->get('stakeholder_survey_question_items')
+                    ->result_array()
+                : array();
         }
 
         return $questions;
@@ -107,17 +115,62 @@ class Stakeholder_survey_model extends CI_Model
     {
         $questions = $this->get_applicable_questions($survey_id, $class_id);
         $old_answers = $this->get_old_answers($survey_id, $student_id);
+        $old_matrix_answers = $this->get_old_matrix_answers($survey_id, $student_id);
 
         foreach ($questions as $question) {
             $question_id = (int) $question['id'];
-            if (!array_key_exists($question_id, $old_answers) || trim((string) $old_answers[$question_id]) === '') {
+            if ($question['question_type'] === 'RATING_MATRIX') {
+                if (
+                    $question['is_required'] === 'Y'
+                    && count(isset($old_matrix_answers[$question_id]) ? $old_matrix_answers[$question_id] : array()) < count($question['items'])
+                ) {
+                    return true;
+                }
+                continue;
+            }
+
+            $has_answer = array_key_exists($question_id, $old_answers) && trim((string) $old_answers[$question_id]) !== '';
+            if ($has_answer) {
+                continue;
+            }
+
+            $minimum = $question['min_choices'] === null ? 0 : (int) $question['min_choices'];
+            if ($question['is_required'] === 'Y') {
+                $minimum = max(1, $minimum);
+            }
+            if ($minimum > 0 || $question['is_required'] === 'Y') {
                 return true;
             }
         }
         return false;
     }
 
-    public function save_submission($survey_id, $parent_id, $student_id, $answers)
+    public function get_old_matrix_answers($survey_id, $student_id)
+    {
+        $response = $this->db
+            ->where('survey_id', (int) $survey_id)
+            ->where('student_id', (int) $student_id)
+            ->get('stakeholder_survey_responses')
+            ->row_array();
+        if (!$response) {
+            return array();
+        }
+
+        $rows = $this->db
+            ->select('qi.question_id, ma.question_item_id, ma.rating_value')
+            ->from('stakeholder_survey_matrix_answers ma')
+            ->join('stakeholder_survey_question_items qi', 'qi.id = ma.question_item_id')
+            ->where('ma.response_id', (int) $response['id'])
+            ->get()
+            ->result_array();
+        $answers = array();
+        foreach ($rows as $row) {
+            $answers[(int) $row['question_id']][(int) $row['question_item_id']] = (int) $row['rating_value'];
+        }
+        return $answers;
+    }
+
+    public function save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers = array())
     {
         $survey = $this->db
             ->where('id', (int) $survey_id)
@@ -142,10 +195,136 @@ class Stakeholder_survey_model extends CI_Model
         $questions = $this->get_applicable_questions($survey_id, $class_id);
         $errors = array();
         $clean_answers = array();
+        $clean_matrix_answers = array();
 
         foreach ($questions as $question) {
             $question_id = (int) $question['id'];
             $raw_value = isset($answers[$question_id]) ? $answers[$question_id] : '';
+
+            if ($question['question_type'] === 'RATING_MATRIX') {
+                if (!is_scalar($raw_value)) {
+                    $errors[] = 'Invalid matrix comment.';
+                    continue;
+                }
+                $comment = trim((string) $raw_value);
+                if (!empty($question['max_length']) && strlen($comment) > (int) $question['max_length']) {
+                    $errors[] = 'Matrix comment exceeds the character limit.';
+                    continue;
+                }
+
+                $items = $question['items'];
+                $rating_max = count($question['options']);
+                $submitted_items = isset($matrix_answers[$question_id]) ? $matrix_answers[$question_id] : array();
+                if (!is_array($submitted_items)) {
+                    $errors[] = 'Invalid matrix ratings.';
+                    continue;
+                }
+
+                $valid_item_ids = array();
+                foreach ($items as $item) {
+                    $valid_item_ids[(int) $item['id']] = true;
+                }
+                $clean_item_answers = array();
+                $invalid_matrix_rating = false;
+                foreach ($submitted_items as $item_id => $rating_value) {
+                    if (!ctype_digit((string) $item_id) || !isset($valid_item_ids[(int) $item_id])) {
+                        $errors[] = 'Invalid matrix subquestion.';
+                        $invalid_matrix_rating = true;
+                        break;
+                    }
+                    if ($rating_value === '') {
+                        continue;
+                    }
+                    if (!is_scalar($rating_value) || !ctype_digit((string) $rating_value)) {
+                        $errors[] = 'Matrix ratings must be whole numbers.';
+                        $invalid_matrix_rating = true;
+                        break;
+                    }
+                    $rating_value = (int) $rating_value;
+                    if ($rating_value < 1 || $rating_value > $rating_max) {
+                        $errors[] = 'Matrix ratings must be between 1 and ' . $rating_max . '.';
+                        $invalid_matrix_rating = true;
+                        break;
+                    }
+                    $clean_item_answers[(int) $item_id] = $rating_value;
+                }
+                if ($invalid_matrix_rating) {
+                    continue;
+                }
+                if ($question['is_required'] === 'Y' && count($clean_item_answers) !== count($items)) {
+                    $errors[] = 'Please answer every required matrix subquestion.';
+                    continue;
+                }
+                if ($comment !== '') {
+                    $clean_answers[$question_id] = $comment;
+                }
+                if (!empty($clean_item_answers)) {
+                    $clean_matrix_answers[$question_id] = $clean_item_answers;
+                }
+                continue;
+            }
+
+            if ($question['question_type'] === 'CHECKBOX') {
+                if (is_array($raw_value)) {
+                    $raw_selected_ids = $raw_value;
+                } elseif (is_scalar($raw_value) && trim((string) $raw_value) !== '') {
+                    $raw_selected_ids = explode(',', trim((string) $raw_value));
+                } else {
+                    $raw_selected_ids = array();
+                }
+
+                $selected_ids = array();
+                $invalid_selection = false;
+                foreach ($raw_selected_ids as $raw_option_id) {
+                    if (!is_scalar($raw_option_id) || !ctype_digit((string) $raw_option_id) || (int) $raw_option_id < 1) {
+                        $invalid_selection = true;
+                        break;
+                    }
+                    $selected_ids[] = (int) $raw_option_id;
+                }
+                $selected_ids = array_values(array_unique($selected_ids));
+
+                if ($invalid_selection) {
+                    $errors[] = 'Invalid checkbox selection.';
+                    continue;
+                }
+
+                foreach ($selected_ids as $option_id) {
+                    $option = $this->db
+                        ->where('id', $option_id)
+                        ->where('question_id', $question_id)
+                        ->get('stakeholder_survey_question_options')
+                        ->row_array();
+                    if (!$option) {
+                        $errors[] = 'Invalid checkbox option.';
+                        $invalid_selection = true;
+                        break;
+                    }
+                }
+                if ($invalid_selection) {
+                    continue;
+                }
+
+                $selected_count = count($selected_ids);
+                $minimum = $question['min_choices'] === null ? 0 : (int) $question['min_choices'];
+                if ($question['is_required'] === 'Y') {
+                    $minimum = max(1, $minimum);
+                }
+                $maximum = $question['max_choices'] === null ? null : (int) $question['max_choices'];
+                if ($selected_count < $minimum) {
+                    $errors[] = 'Select at least ' . $minimum . ' option(s) for this checkbox question.';
+                    continue;
+                }
+                if ($maximum !== null && $selected_count > $maximum) {
+                    $errors[] = 'Select no more than ' . $maximum . ' option(s) for this checkbox question.';
+                    continue;
+                }
+                if (!empty($selected_ids)) {
+                    $clean_answers[$question_id] = implode(',', $selected_ids);
+                }
+                continue;
+            }
+
             if (is_array($raw_value)) {
                 $value = implode(',', array_map('trim', $raw_value));
             } else {
@@ -162,12 +341,12 @@ class Stakeholder_survey_model extends CI_Model
             }
 
             if ($question['question_type'] === 'RATING') {
-                $rating = (int) $value;
-                if ($rating < 1 || $rating > 5) {
-                    $errors[] = 'Rating must be between 1 and 5.';
+                $rating_max = count($question['options']);
+                if (!ctype_digit($value) || (int) $value < 1 || (int) $value > $rating_max) {
+                    $errors[] = 'Rating must be between 1 and ' . $rating_max . '.';
                     continue;
                 }
-                $value = (string) $rating;
+                $value = (string) (int) $value;
             } elseif ($question['question_type'] === 'RADIO') {
                 $option = $this->db
                     ->where('id', (int) $value)
@@ -178,24 +357,6 @@ class Stakeholder_survey_model extends CI_Model
                     $errors[] = 'Invalid radio option.';
                     continue;
                 }
-            } elseif ($question['question_type'] === 'CHECKBOX') {
-                $selected_ids = array_filter(array_map('intval', explode(',', $value)));
-                if (empty($selected_ids)) {
-                    $errors[] = 'At least one checkbox option must be selected.';
-                    continue;
-                }
-                foreach ($selected_ids as $option_id) {
-                    $option = $this->db
-                        ->where('id', $option_id)
-                        ->where('question_id', $question_id)
-                        ->get('stakeholder_survey_question_options')
-                        ->row_array();
-                    if (!$option) {
-                        $errors[] = 'Invalid checkbox option.';
-                        break;
-                    }
-                }
-                $value = implode(',', array_unique($selected_ids));
             } elseif ($question['question_type'] === 'ESSAY') {
                 if (!empty($question['max_length']) && strlen($value) > (int) $question['max_length']) {
                     $errors[] = 'Essay answer exceeds the character limit.';
@@ -228,6 +389,7 @@ class Stakeholder_survey_model extends CI_Model
                     'updated_at' => date('Y-m-d H:i:s')
                 ));
             $this->db->where('response_id', $response_id)->delete('stakeholder_survey_answers');
+            $this->db->where('response_id', $response_id)->delete('stakeholder_survey_matrix_answers');
         } else {
             $now = date('Y-m-d H:i:s');
             $this->db->insert('stakeholder_survey_responses', array(
@@ -249,6 +411,17 @@ class Stakeholder_survey_model extends CI_Model
                 'answer' => $answer,
                 'created_at' => date('Y-m-d H:i:s')
             ));
+        }
+
+        foreach ($clean_matrix_answers as $question_ratings) {
+            foreach ($question_ratings as $item_id => $rating_value) {
+                $this->db->insert('stakeholder_survey_matrix_answers', array(
+                    'response_id' => $response_id,
+                    'question_item_id' => (int) $item_id,
+                    'rating_value' => (int) $rating_value,
+                    'created_at' => date('Y-m-d H:i:s')
+                ));
+            }
         }
 
         $this->db->trans_complete();

@@ -3,14 +3,59 @@
   <p><strong>Completed responses:</strong> <?= count($completed); ?></p>
   <a class="btn btn-success" href="<?= base_url('stakeholder_survey/export/' . $survey['id']); ?>">Export Excel</a>
   <?php foreach ($results as $result): ?>
-    <hr><h4><?= htmlspecialchars($result['question']['question']); ?> (<?= (int) $result['total']; ?> answers)</h4>
-    <?php if ($result['question']['question_type'] === 'RATING'): ?>
+    <hr><h4>
+      <?= htmlspecialchars($result['question']['question']); ?>
+      <?php if (!empty($result['question']['question_indonesian'])): ?>
+        <br><small><em><?= htmlspecialchars($result['question']['question_indonesian']); ?></em></small>
+      <?php endif; ?>
+      (<?= (int) $result['total']; ?> answers)
+    </h4>
+    <?php if ($result['question']['question_type'] === 'RATING_MATRIX'): ?>
+      <?php foreach ($result['summary']['items'] as $item_summary): ?>
+        <h5>
+          <?= htmlspecialchars($item_summary['item']['item_label']); ?>
+          <?php if (!empty($item_summary['item']['item_label_indonesian'])): ?>
+            <br><small><em><?= htmlspecialchars($item_summary['item']['item_label_indonesian']); ?></em></small>
+          <?php endif; ?>
+        </h5>
+        <p>Average: <?= htmlspecialchars($item_summary['average']); ?></p>
+        <?php foreach ($item_summary['distribution'] as $value => $count): ?>
+          <span>
+            Rating <?= $value; ?> — <?= htmlspecialchars($result['summary']['options'][$value - 1]['option_label']); ?>:
+            <?= (int) $count; ?>
+          </span>
+          <?php if (!empty($result['summary']['options'][$value - 1]['option_label_indonesian'])): ?>
+            <br><small><em><?= htmlspecialchars($result['summary']['options'][$value - 1]['option_label_indonesian']); ?></em></small>
+          <?php endif; ?>
+          <br>
+        <?php endforeach; ?>
+      <?php endforeach; ?>
+      <?php if (!empty($result['summary']['comments'])): ?>
+        <h5>
+          <?= htmlspecialchars($result['question']['comment_prompt']); ?>
+          <?php if (!empty($result['question']['comment_prompt_indonesian'])): ?>
+            <br><small><em><?= htmlspecialchars($result['question']['comment_prompt_indonesian']); ?></em></small>
+          <?php endif; ?>
+        </h5>
+        <ul><?php foreach ($result['summary']['comments'] as $comment): ?><li><?= nl2br(htmlspecialchars($comment)); ?></li><?php endforeach; ?></ul>
+      <?php endif; ?>
+    <?php elseif ($result['question']['question_type'] === 'RATING'): ?>
       <p>Average: <?= htmlspecialchars($result['summary']['average']); ?></p>
       <?php foreach ($result['summary']['distribution'] as $value => $count): ?>
-        <span>Rating <?= $value; ?> — <?= htmlspecialchars($result['summary']['labels'][$value]); ?>: <?= (int) $count; ?></span><br>
+        <span>Rating <?= $value; ?> — <?= htmlspecialchars($result['summary']['labels'][$value]); ?>: <?= (int) $count; ?></span>
+        <?php if (!empty($result['summary']['labels_indonesian'][$value])): ?>
+          <br><small><em><?= htmlspecialchars($result['summary']['labels_indonesian'][$value]); ?></em></small>
+        <?php endif; ?>
+        <br>
       <?php endforeach; ?>
     <?php elseif ($result['question']['question_type'] === 'RADIO' || $result['question']['question_type'] === 'CHECKBOX'): ?>
-      <?php foreach ($result['summary'] as $option): ?><span><?= htmlspecialchars($option['label']); ?>: <?= (int) $option['count']; ?></span><br><?php endforeach; ?>
+      <?php foreach ($result['summary'] as $option): ?>
+        <span><?= htmlspecialchars($option['label']); ?>: <?= (int) $option['count']; ?></span>
+        <?php if (!empty($option['label_indonesian'])): ?>
+          <br><small><em><?= htmlspecialchars($option['label_indonesian']); ?></em></small>
+        <?php endif; ?>
+        <br>
+      <?php endforeach; ?>
     <?php else: ?>
       <ul><?php foreach ($result['summary'] as $answer): ?><li><?= nl2br(htmlspecialchars($answer)); ?></li><?php endforeach; ?></ul>
     <?php endif; ?>
