@@ -73,14 +73,19 @@ CREATE TABLE IF NOT EXISTS stakeholder_survey_question_classes (
 CREATE TABLE IF NOT EXISTS stakeholder_survey_responses (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   survey_id INT UNSIGNED NOT NULL,
+  report_type ENUM('MIDTERM','FINAL') NULL,
+  semester TINYINT UNSIGNED NULL,
   parent_id INT UNSIGNED NOT NULL,
   student_id INT UNSIGNED NOT NULL,
+  class_id INT NULL,
+  tahun_id INT NULL,
   status ENUM('DRAFT','COMPLETED') NOT NULL DEFAULT 'DRAFT',
   submitted_at DATETIME NULL,
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_completed_response (survey_id, student_id),
+  KEY idx_response_class_year (class_id, tahun_id),
   KEY idx_response_status (survey_id, status),
   CONSTRAINT fk_survey_response FOREIGN KEY (survey_id) REFERENCES stakeholder_surveys(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;

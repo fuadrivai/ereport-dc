@@ -645,9 +645,11 @@ class Stakeholder_survey extends CI_Controller
         $this->load->library('Excel');
         $survey = $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array();
         $responses = $this->db
-            ->select('r.*, s.nama AS student_name')
+            ->select('r.*, s.nama AS student_name, c.nama AS class_name, t.tahun AS academic_year_code')
             ->from('stakeholder_survey_responses r')
             ->join('m_siswa s', 's.id = r.student_id')
+            ->join('m_kelas c', 'c.id = r.class_id', 'left')
+            ->join('tahun t', 't.id = r.tahun_id', 'left')
             ->where('r.survey_id', $survey_id)
             ->where('r.status', 'COMPLETED')
             ->get()
@@ -684,13 +686,20 @@ class Stakeholder_survey extends CI_Controller
                 $question_headers[] = $question_title;
             }
         }
-        $headers = array_merge(array('Student', 'Submitted At'), $question_headers, $matrix_item_headers);
+        $headers = array_merge(array('Student', 'Class', 'Academic Year', 'Submitted At'), $question_headers, $matrix_item_headers);
         foreach ($headers as $column => $header) {
             $sheet->setCellValueByColumnAndRow($column, 1, $header);
         }
         foreach ($responses as $row_index => $response) {
             $sheet->setCellValueByColumnAndRow(0, $row_index + 2, $response['student_name']);
-            $sheet->setCellValueByColumnAndRow(1, $row_index + 2, $response['submitted_at']);
+            $sheet->setCellValueByColumnAndRow(1, $row_index + 2, $response['class_name']);
+            $academic_year = '';
+            if (!empty($response['academic_year_code'])) {
+                $year_start = substr((string) $response['academic_year_code'], 0, 4);
+                $academic_year = $year_start . '/' . ((int) $year_start + 1);
+            }
+            $sheet->setCellValueByColumnAndRow(2, $row_index + 2, $academic_year);
+            $sheet->setCellValueByColumnAndRow(3, $row_index + 2, $response['submitted_at']);
             foreach ($questions as $question_index => $question) {
                 $answer = $this->db
                     ->where('response_id', (int) $response['id'])
@@ -733,10 +742,10 @@ class Stakeholder_survey extends CI_Controller
                             . (!empty($option[$rating - 1]['option_label_indonesian']) ? ' / ' . $option[$rating - 1]['option_label_indonesian'] : '')
                         : $answer_text;
                 }
-                $sheet->setCellValueByColumnAndRow($question_index + 2, $row_index + 2, $answer_text);
+                $sheet->setCellValueByColumnAndRow($question_index + 4, $row_index + 2, $answer_text);
             }
 
-            $matrix_column = count($questions) + 2;
+            $matrix_column = count($questions) + 4;
             foreach ($matrix_items_by_question as $question_id => $items) {
                 $options = $matrix_options_by_question[$question_id];
                 foreach ($items as $item) {
@@ -817,6 +826,10 @@ class Stakeholder_survey extends CI_Controller
         $this->d['tahun'] = $tahun;
         $this->d['student_id'] = $student_id;
         $this->d['student'] = $this->db->select('id, nama')->where('id', $student_id)->get('m_siswa')->row_array();
+        $student_class = $class_id !== null
+            ? $this->db->select('nama')->where('id', (int) $class_id)->get('m_kelas')->row_array()
+            : null;
+        $this->d['student_class'] = $student_class ? $student_class['nama'] : '';
         $this->d['questions'] = $questions;
         $this->d['report_type'] = $report_type;
         $this->d['survey_error'] = $this->session->flashdata('survey_error');

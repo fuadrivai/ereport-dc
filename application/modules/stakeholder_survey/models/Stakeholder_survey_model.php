@@ -192,6 +192,7 @@ class Stakeholder_survey_model extends CI_Model
         }
 
         $class_id = $this->get_student_class_id($student_id, $tahun['tahun']);
+        $semester = (int) substr((string) $tahun['tahun'], -1);
         $questions = $this->get_applicable_questions($survey_id, $class_id);
         $errors = array();
         $clean_answers = array();
@@ -384,6 +385,10 @@ class Stakeholder_survey_model extends CI_Model
             $this->db
                 ->where('id', $response_id)
                 ->update('stakeholder_survey_responses', array(
+                    'report_type' => $survey['report_type'],
+                    'semester' => $semester,
+                    'class_id' => $class_id,
+                    'tahun_id' => (int) $tahun['id'],
                     'status' => 'COMPLETED',
                     'submitted_at' => date('Y-m-d H:i:s'),
                     'updated_at' => date('Y-m-d H:i:s')
@@ -394,8 +399,12 @@ class Stakeholder_survey_model extends CI_Model
             $now = date('Y-m-d H:i:s');
             $this->db->insert('stakeholder_survey_responses', array(
                 'survey_id' => (int) $survey_id,
+                'report_type' => $survey['report_type'],
+                'semester' => $semester,
                 'parent_id' => (int) $parent_id,
                 'student_id' => (int) $student_id,
+                'class_id' => $class_id,
+                'tahun_id' => (int) $tahun['id'],
                 'status' => 'COMPLETED',
                 'submitted_at' => $now,
                 'created_at' => $now,

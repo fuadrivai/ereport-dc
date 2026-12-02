@@ -12,19 +12,20 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102b46">
+  <meta name="theme-color" content="#9b0000">
   <title><?= $escape($survey['title']); ?> | MHIS</title>
   <style>
     :root {
-      --navy: #102b46;
-      --navy-soft: #1b3c5a;
+      --navy: #71151d;
+      --navy-soft: #9b0000;
       --green: #8fb83e;
       --green-dark: #668d25;
-      --ink: #203246;
-      --muted: #6b7b8d;
-      --line: #e4eaf0;
+      --ink: #303238;
+      --muted: #72757a;
+      --line: #e4e5e7;
       --paper: #fff;
-      --page: #f3f6f8;
+      --page: #f5f5f5;
+      --maroon: #9b0000;
       --danger: #a43838;
     }
 
@@ -37,51 +38,74 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       font: 15px/1.6 "Segoe UI", Arial, sans-serif;
     }
 
-    .topbar {
-      height: 74px;
+    .brand {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
-      background: var(--paper);
-      border-bottom: 1px solid var(--line);
+      justify-content: center;
+      gap: 16px;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto 20px;
+      color: #fff;
+      text-align: left;
+      text-decoration: none;
     }
 
-    .topbar-inner {
-      width: min(100% - 40px, 1040px);
-      margin: 0 auto;
+    .brand-mark {
+      width: 78px;
+      height: 78px;
+      flex: 0 0 78px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 20px;
+      overflow: hidden;
     }
 
-    .brand img {
+    .brand-mark img {
       display: block;
-      width: 215px;
-      max-height: 52px;
-      object-fit: contain;
-      object-position: left center;
+      width: 350px;
+      max-width: none;
+      height: auto;
+      margin: 0;
     }
 
-    .portal-label {
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 700;
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.35;
+    }
+
+    .brand-copy strong {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: .08em;
+    }
+
+    .brand-copy small {
+      font-size: 11px;
       letter-spacing: .12em;
-      text-transform: uppercase;
+    }
+
+    .brand-copy .brand-tagline {
+      margin-top: 3px;
+      font-size: 9px;
+      letter-spacing: .08em;
     }
 
     .page {
-      width: min(100% - 32px, 850px);
-      margin: 36px auto 56px;
+      width: min(100% - 52px, 990px);
+      margin: 42px auto 56px;
     }
 
     .hero {
       position: relative;
       overflow: hidden;
-      padding: 34px 38px;
+      padding: 38px 38px 34px;
       color: #fff;
-      background: linear-gradient(120deg, var(--navy), #1b4964);
-      border-radius: 18px 18px 0 0;
+      background: linear-gradient(135deg, #930000, #a90000);
+      border-radius: 22px 22px 0 0;
+      text-align: center;
     }
 
     .hero:after {
@@ -91,13 +115,13 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       height: 240px;
       right: -72px;
       top: -135px;
-      border: 34px solid rgba(143, 184, 62, .2);
+      border: 34px solid rgba(255, 255, 255, .09);
       border-radius: 50%;
     }
 
     .eyebrow {
-      margin: 0 0 9px;
-      color: #c8df9d;
+      margin: 0 0 10px;
+      color: #d3e7ad;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: .12em;
@@ -108,16 +132,16 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       position: relative;
       z-index: 1;
       margin: 0;
-      font-size: clamp(24px, 4vw, 32px);
+      font-size: clamp(25px, 4vw, 36px);
       line-height: 1.25;
     }
 
     .hero-description {
       position: relative;
       z-index: 1;
-      max-width: 620px;
-      margin: 12px 0 0;
-      color: #e1eaf0;
+      max-width: 700px;
+      margin: 12px auto 0;
+      color: #f6eaea;
     }
 
     .period {
@@ -136,10 +160,10 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
     }
 
     .form-shell {
-      padding: 28px 38px 34px;
+      padding: 30px 38px 38px;
       background: var(--paper);
-      border-radius: 0 0 18px 18px;
-      box-shadow: 0 12px 34px rgba(16, 43, 70, .08);
+      border-radius: 0 0 22px 22px;
+      box-shadow: 0 14px 36px rgba(48, 24, 24, .12);
     }
 
     .respondent {
@@ -397,6 +421,71 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       font-weight: 600;
     }
 
+    @media (max-width: 700px) {
+      .matrix-scroll {
+        overflow: visible;
+        margin: 0;
+      }
+
+      .matrix-table,
+      .matrix-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+      }
+
+      .matrix-table thead {
+        display: none;
+      }
+
+      .matrix-table tr[data-matrix-item] {
+        display: block;
+        margin-bottom: 9px;
+        padding: 10px 12px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+      }
+
+      .matrix-table th:first-child,
+      .matrix-table td:first-child {
+        width: auto;
+        text-align: left;
+      }
+
+      .matrix-table tr[data-matrix-item] th {
+        display: block;
+        padding: 0 0 8px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .matrix-table tr[data-matrix-item] td {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 2px;
+        text-align: left;
+        border-bottom: 1px solid #f0f0f0;
+      }
+
+      .matrix-table tr[data-matrix-item] td:last-child {
+        border-bottom: 0;
+      }
+
+      .matrix-table tr[data-matrix-item] td:before {
+        content: attr(data-rating-label);
+        flex: 1;
+        color: #394d60;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .matrix-table input[type="radio"] {
+        flex: 0 0 18px;
+        margin: 0 2px;
+      }
+    }
+
     .choice-list {
       display: grid;
       gap: 9px;
@@ -518,10 +607,10 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       min-height: 48px;
       padding: 0 23px;
       color: #fff;
-      background: var(--green-dark);
+      background: var(--maroon);
       border: 0;
       border-radius: 10px;
-      box-shadow: 0 5px 12px rgba(102,141,37,.2);
+      box-shadow: 0 5px 12px rgba(141,0,0,.2);
       cursor: pointer;
       font: inherit;
       font-weight: 700;
@@ -529,7 +618,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
     }
 
     .submit-button:hover {
-      background: #587d1e;
+      background: #780000;
       transform: translateY(-1px);
     }
 
@@ -541,14 +630,16 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
     }
 
     @media (max-width: 600px) {
-      .topbar { height: 64px; }
-      .topbar-inner { width: calc(100% - 28px); }
-      .brand img { width: 172px; max-height: 43px; }
-      .portal-label { font-size: 10px; }
-      .page { width: calc(100% - 20px); margin: 18px auto 30px; }
-      .hero { padding: 25px 22px; border-radius: 14px 14px 0 0; }
+      .page { width: calc(100% - 20px); margin: 20px auto 30px; }
+      .hero { padding: 30px 20px 26px; border-radius: 16px 16px 0 0; }
+      .brand { gap: 11px; margin-bottom: 16px; }
+      .brand-mark { width: 66px; height: 66px; flex-basis: 66px; }
+      .brand-mark img { width: 278px; }
+      .brand-copy strong { font-size: 13px; letter-spacing: .05em; }
+      .brand-copy small { font-size: 9px; }
+      .brand-copy .brand-tagline { font-size: 7px; }
       .hero-description { font-size: 14px; }
-      .form-shell { padding: 20px 14px 24px; border-radius: 0 0 14px 14px; }
+      .form-shell { padding: 20px 14px 24px; border-radius: 0 0 16px 16px; }
       .question-card { padding: 16px 13px; }
       .question-title { gap: 9px; font-size: 15px; }
       .rating-options { gap: 5px; }
@@ -560,17 +651,18 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="<?= base_url(); ?>" aria-label="MHIS E-Report">
-        <img src="<?= base_url('aset/img/logo_MH.png'); ?>" alt="Mutiara Harapan Islamic School">
-      </a>
-      <span class="portal-label">Stakeholder Survey</span>
-    </div>
-  </header>
-
   <main class="page">
     <section class="hero">
+      <a class="brand" href="<?= base_url(); ?>" aria-label="Mutiara Harapan Islamic School">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="<?= base_url('aset/img/logo_MH.png'); ?>" alt="">
+        </span>
+        <span class="brand-copy">
+          <strong>MUTIARA HARAPAN</strong>
+          <small>ISLAMIC SCHOOL</small>
+          <small class="brand-tagline">PRESCHOOL &bull; PRIMARY &bull; SECONDARY</small>
+        </span>
+      </a>
       <p class="eyebrow">Your feedback matters</p>
       <h1><?= $escape($survey['title']); ?></h1>
       <?php if (!empty($survey['description'])): ?>
@@ -590,7 +682,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         <div class="avatar" aria-hidden="true"><?= $escape(strtoupper(substr($student['nama'], 0, 1))); ?></div>
         <div>
           <strong><?= $escape($student['nama']); ?></strong>
-          <small>Student feedback form</small>
+          <small>Class: <?= $escape($student_class !== '' ? $student_class : 'Not assigned'); ?></small>
         </div>
       </div>
 
@@ -669,7 +761,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                               : 0;
                             $input_id = 'q' . (int) $question['id'] . '-item-' . (int) $item['id'] . '-rating-' . $rating;
                           ?>
-                          <td>
+                          <td data-rating-label="<?= $escape($rating_option['option_label'] . (!empty($rating_option['option_label_indonesian']) ? ' / ' . $rating_option['option_label_indonesian'] : '')); ?>">
                             <input
                               id="<?= $input_id; ?>"
                               type="radio"
