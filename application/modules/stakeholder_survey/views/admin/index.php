@@ -25,6 +25,7 @@
               <td>
                 <a class="btn btn-xs btn-info" href="<?= base_url('stakeholder_survey/edit/' . (int) $survey['id']); ?>">Manage</a>
                 <a class="btn btn-xs btn-success" href="<?= base_url('stakeholder_survey/results/' . (int) $survey['id']); ?>">Results</a>
+                <a class="btn btn-xs btn-primary" href="<?= base_url('stakeholder_survey/responses/' . (int) $survey['id']); ?>">Responses</a>
               </td>
             </tr>
           <?php endforeach; ?>

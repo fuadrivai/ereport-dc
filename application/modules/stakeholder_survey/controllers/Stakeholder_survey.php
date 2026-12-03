@@ -76,7 +76,8 @@ class Stakeholder_survey extends CI_Controller
                 $row['is_mandatory'] === 'Y' ? 'Yes' : 'No',
                 $row['is_active'] === 'Y' ? 'Active' : 'Inactive',
                 '<a class="btn btn-xs btn-info" href="' . base_url('stakeholder_survey/edit/' . $row['id']) . '">Manage</a> '
-                . '<a class="btn btn-xs btn-success" href="' . base_url('stakeholder_survey/results/' . $row['id']) . '">Results</a>'
+                . '<a class="btn btn-xs btn-success" href="' . base_url('stakeholder_survey/results/' . $row['id']) . '">Results</a> '
+                . '<a class="btn btn-xs btn-primary" href="' . base_url('stakeholder_survey/responses/' . $row['id']) . '">Responses</a>'
             );
         }
         j(array('data' => $data));
@@ -649,6 +650,238 @@ class Stakeholder_survey extends CI_Controller
         $this->d['tahun'] = $tahun;
         $this->d['completed'] = $completed;
         $this->d['results'] = $results;
+        $this->load->view('template_utama', $this->d);
+    }
+
+    public function responses($survey_id)
+    {
+        $this->require_admin();
+        $survey_id = (int) $survey_id;
+        $survey = $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $this->d['p'] = 'admin/responses';
+        $this->d['survey'] = $survey;
+        $this->d['responses'] = $this->db
+            ->select('r.id, r.student_id, r.class_id, r.semester, r.submitted_at, s.nama AS student_name, c.tingkat, c.nama AS class_name')
+            ->from('stakeholder_survey_responses r')
+            ->join('m_siswa s', 's.id = r.student_id')
+            ->join('m_kelas c', 'c.id = r.class_id', 'left')
+            ->where('r.survey_id', $survey_id)
+            ->where('r.status', 'COMPLETED')
+            ->order_by('r.submitted_at', 'DESC')
+            ->order_by('s.nama', 'ASC')
+            ->get()
+            ->result_array();
+        $this->load->view('template_utama', $this->d);
+    }
+
+    public function response_detail($response_id)
+    {
+        $this->require_admin();
+        $response_id = (int) $response_id;
+        $response = $this->db
+            ->select('r.*, s.nama AS student_name, c.tingkat, c.nama AS class_name, sv.title AS survey_title, sv.report_type AS survey_report_type')
+            ->from('stakeholder_survey_responses r')
+            ->join('m_siswa s', 's.id = r.student_id')
+            ->join('m_kelas c', 'c.id = r.class_id', 'left')
+            ->join('stakeholder_surveys sv', 'sv.id = r.survey_id')
+            ->where('r.id', $response_id)
+            ->where('r.status', 'COMPLETED')
+            ->get()
+            ->row_array();
+        if (!$response) {
+            show_404();
+            return;
+        }
+        if (!empty($response['submitted_at'])) {
+            $submitted_at = DateTime::createFromFormat(
+                'Y-m-d H:i:s',
+                $response['submitted_at'],
+                new DateTimeZone('UTC')
+            );
+            if ($submitted_at !== false) {
+                $submitted_at->setTimezone(new DateTimeZone('Asia/Jakarta'));
+                $response['submitted_at'] = $submitted_at->format('Y-m-d H:i:s');
+            }
+        }
+
+        $snapshot = !empty($response['response_snapshot'])
+            ? json_decode($response['response_snapshot'], true)
+            : null;
+        if (is_array($snapshot) && isset($snapshot['questions']) && is_array($snapshot['questions'])) {
+            if (isset($snapshot['survey_title']) && is_string($snapshot['survey_title'])) {
+                $response['survey_title'] = $snapshot['survey_title'];
+            }
+            $this->d['p'] = 'admin/response_detail';
+            $this->d['response'] = $response;
+            $this->d['questions'] = $snapshot['questions'];
+            $this->load->view('template_utama', $this->d);
+            return;
+        }
+
+        $answer_rows = $this->db
+            ->where('response_id', $response_id)
+            ->get('stakeholder_survey_answers')
+            ->result_array();
+        $matrix_rows = $this->db
+            ->select('ma.question_item_id, ma.rating_value, qi.question_id')
+            ->from('stakeholder_survey_matrix_answers ma')
+            ->join('stakeholder_survey_question_items qi', 'qi.id = ma.question_item_id')
+            ->join('stakeholder_survey_questions q', 'q.id = qi.question_id')
+            ->where('ma.response_id', $response_id)
+            ->where('q.survey_id', (int) $response['survey_id'])
+            ->get()
+            ->result_array();
+
+        $answered_questions = array();
+        foreach ($answer_rows as $answer_row) {
+            $answered_questions[(int) $answer_row['question_id']] = true;
+        }
+        foreach ($matrix_rows as $matrix_row) {
+            $answered_questions[(int) $matrix_row['question_id']] = true;
+        }
+
+        $questions = $this->db
+            ->where('survey_id', (int) $response['survey_id'])
+            ->order_by('sort_order', 'ASC')
+            ->order_by('id', 'ASC')
+            ->get('stakeholder_survey_questions')
+            ->result_array();
+        $visible_questions = array();
+        foreach ($questions as $question) {
+            $question_id = (int) $question['id'];
+            $target_rows = $this->db
+                ->select('class_id')
+                ->where('question_id', $question_id)
+                ->get('stakeholder_survey_question_classes')
+                ->result_array();
+            $is_applicable = empty($target_rows);
+            foreach ($target_rows as $target_row) {
+                if ((int) $target_row['class_id'] === (int) $response['class_id']) {
+                    $is_applicable = true;
+                    break;
+                }
+            }
+            if (!$is_applicable && empty($answered_questions[$question_id])) {
+                continue;
+            }
+
+            $question['options'] = $this->db
+                ->where('question_id', $question_id)
+                ->order_by('sort_order', 'ASC')
+                ->order_by('id', 'ASC')
+                ->get('stakeholder_survey_question_options')
+                ->result_array();
+            $question['items'] = $this->db
+                ->where('question_id', $question_id)
+                ->order_by('sort_order', 'ASC')
+                ->order_by('id', 'ASC')
+                ->get('stakeholder_survey_question_items')
+                ->result_array();
+            $visible_questions[] = $question;
+        }
+
+        $answers_by_question = array();
+        foreach ($answer_rows as $answer_row) {
+            $answers_by_question[(int) $answer_row['question_id']] = $answer_row['answer'];
+        }
+        $matrix_by_item = array();
+        foreach ($matrix_rows as $matrix_row) {
+            $matrix_by_item[(int) $matrix_row['question_item_id']] = (int) $matrix_row['rating_value'];
+        }
+
+        $detail_questions = array();
+        foreach ($visible_questions as $question) {
+            $question_id = (int) $question['id'];
+            $raw_answer = isset($answers_by_question[$question_id])
+                ? (string) $answers_by_question[$question_id]
+                : '';
+            $display_answers = array();
+
+            if ($question['question_type'] === 'RATING_MATRIX') {
+                foreach ($question['items'] as $item) {
+                    $item_id = (int) $item['id'];
+                    $rating = isset($matrix_by_item[$item_id]) ? $matrix_by_item[$item_id] : null;
+                    $rating_label = 'Not answered';
+                    if ($rating !== null) {
+                        $rating_label = 'Rating ' . $rating;
+                        if (isset($question['options'][$rating - 1])) {
+                            $option = $question['options'][$rating - 1];
+                            $rating_label .= ' - ' . $option['option_label'];
+                            if (!empty($option['option_label_indonesian'])) {
+                                $rating_label .= ' / ' . $option['option_label_indonesian'];
+                            }
+                        }
+                    }
+                    $display_answers[] = array(
+                        'label' => $item['item_label'],
+                        'label_indonesian' => $item['item_label_indonesian'],
+                        'value' => $rating_label
+                    );
+                }
+                if (trim($raw_answer) !== '') {
+                    $display_answers[] = array(
+                        'label' => $question['comment_prompt'],
+                        'label_indonesian' => $question['comment_prompt_indonesian'],
+                        'value' => $raw_answer
+                    );
+                }
+            } elseif ($question['question_type'] === 'RATING') {
+                $rating = ctype_digit($raw_answer) ? (int) $raw_answer : 0;
+                $rating_label = 'Not answered';
+                if ($rating > 0) {
+                    $rating_label = 'Rating ' . $rating;
+                    if (isset($question['options'][$rating - 1])) {
+                        $option = $question['options'][$rating - 1];
+                        $rating_label .= ' - ' . $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $rating_label .= ' / ' . $option['option_label_indonesian'];
+                        }
+                    }
+                }
+                $display_answers[] = array(
+                    'label' => 'Rating',
+                    'label_indonesian' => '',
+                    'value' => $rating_label
+                );
+            } elseif ($question['question_type'] === 'RADIO' || $question['question_type'] === 'CHECKBOX') {
+                $selected_ids = $question['question_type'] === 'CHECKBOX'
+                    ? array_map('intval', explode(',', $raw_answer))
+                    : array((int) $raw_answer);
+                $selected_labels = array();
+                foreach ($question['options'] as $option) {
+                    if (in_array((int) $option['id'], $selected_ids, true)) {
+                        $label = $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $label .= ' / ' . $option['option_label_indonesian'];
+                        }
+                        $selected_labels[] = $label;
+                    }
+                }
+                $display_answers[] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => !empty($selected_labels) ? implode(', ', $selected_labels) : 'Not answered'
+                );
+            } else {
+                $display_answers[] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => trim($raw_answer) !== '' ? $raw_answer : 'Not answered'
+                );
+            }
+
+            $question['display_answers'] = $display_answers;
+            $detail_questions[] = $question;
+        }
+
+        $this->d['p'] = 'admin/response_detail';
+        $this->d['response'] = $response;
+        $this->d['questions'] = $detail_questions;
         $this->load->view('template_utama', $this->d);
     }
 

@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS stakeholder_survey_responses (
   tahun_id INT NULL,
   status ENUM('DRAFT','COMPLETED') NOT NULL DEFAULT 'DRAFT',
   submitted_at DATETIME NULL,
+  response_snapshot LONGTEXT NULL,
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   PRIMARY KEY (id),

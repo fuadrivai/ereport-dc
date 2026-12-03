@@ -170,6 +170,106 @@ class Stakeholder_survey_model extends CI_Model
         return $answers;
     }
 
+    private function build_response_snapshot($survey, $questions, $answers, $matrix_answers)
+    {
+        $snapshot = array(
+            'survey_title' => (string) $survey['title'],
+            'questions' => array()
+        );
+
+        foreach ($questions as $question) {
+            $question_id = (int) $question['id'];
+            $raw_answer = isset($answers[$question_id]) ? (string) $answers[$question_id] : '';
+            $display_answers = array();
+
+            if ($question['question_type'] === 'RATING_MATRIX') {
+                $question_matrix_answers = isset($matrix_answers[$question_id])
+                    ? $matrix_answers[$question_id]
+                    : array();
+                foreach ($question['items'] as $item) {
+                    $item_id = (int) $item['id'];
+                    $rating = isset($question_matrix_answers[$item_id])
+                        ? (int) $question_matrix_answers[$item_id]
+                        : 0;
+                    $value = 'Not answered';
+                    if ($rating > 0) {
+                        $value = 'Rating ' . $rating;
+                        if (isset($question['options'][$rating - 1])) {
+                            $option = $question['options'][$rating - 1];
+                            $value .= ' - ' . $option['option_label'];
+                            if (!empty($option['option_label_indonesian'])) {
+                                $value .= ' / ' . $option['option_label_indonesian'];
+                            }
+                        }
+                    }
+                    $display_answers[] = array(
+                        'label' => $item['item_label'],
+                        'label_indonesian' => $item['item_label_indonesian'],
+                        'value' => $value
+                    );
+                }
+                if ($raw_answer !== '') {
+                    $display_answers[] = array(
+                        'label' => $question['comment_prompt'],
+                        'label_indonesian' => $question['comment_prompt_indonesian'],
+                        'value' => $raw_answer
+                    );
+                }
+            } elseif ($question['question_type'] === 'RATING') {
+                $rating = ctype_digit($raw_answer) ? (int) $raw_answer : 0;
+                $value = 'Not answered';
+                if ($rating > 0) {
+                    $value = 'Rating ' . $rating;
+                    if (isset($question['options'][$rating - 1])) {
+                        $option = $question['options'][$rating - 1];
+                        $value .= ' - ' . $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $value .= ' / ' . $option['option_label_indonesian'];
+                        }
+                    }
+                }
+                $display_answers[] = array(
+                    'label' => 'Rating',
+                    'label_indonesian' => '',
+                    'value' => $value
+                );
+            } elseif ($question['question_type'] === 'RADIO' || $question['question_type'] === 'CHECKBOX') {
+                $selected_ids = $question['question_type'] === 'CHECKBOX'
+                    ? array_map('intval', explode(',', $raw_answer))
+                    : array((int) $raw_answer);
+                $selected_labels = array();
+                foreach ($question['options'] as $option) {
+                    if (in_array((int) $option['id'], $selected_ids, true)) {
+                        $label = $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $label .= ' / ' . $option['option_label_indonesian'];
+                        }
+                        $selected_labels[] = $label;
+                    }
+                }
+                $display_answers[] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => !empty($selected_labels) ? implode(', ', $selected_labels) : 'Not answered'
+                );
+            } else {
+                $display_answers[] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => $raw_answer !== '' ? $raw_answer : 'Not answered'
+                );
+            }
+
+            $snapshot['questions'][] = array(
+                'question' => $question['question'],
+                'question_indonesian' => $question['question_indonesian'],
+                'display_answers' => $display_answers
+            );
+        }
+
+        return json_encode($snapshot, JSON_UNESCAPED_UNICODE);
+    }
+
     public function save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers = array())
     {
         $survey = $this->db
@@ -372,6 +472,16 @@ class Stakeholder_survey_model extends CI_Model
             return array('ok' => false, 'error' => implode(' ', array_unique($errors)));
         }
 
+        $response_snapshot = $this->build_response_snapshot(
+            $survey,
+            $questions,
+            $clean_answers,
+            $clean_matrix_answers
+        );
+        if ($response_snapshot === false) {
+            return array('ok' => false, 'error' => 'Survey answers could not be archived.');
+        }
+
         $this->db->trans_start();
 
         $existing = $this->db
@@ -389,6 +499,7 @@ class Stakeholder_survey_model extends CI_Model
                     'semester' => $semester,
                     'class_id' => $class_id,
                     'tahun_id' => (int) $tahun['id'],
+                    'response_snapshot' => $response_snapshot,
                     'status' => 'COMPLETED',
                     'submitted_at' => date('Y-m-d H:i:s'),
                     'updated_at' => date('Y-m-d H:i:s')
@@ -405,6 +516,7 @@ class Stakeholder_survey_model extends CI_Model
                 'student_id' => (int) $student_id,
                 'class_id' => $class_id,
                 'tahun_id' => (int) $tahun['id'],
+                'response_snapshot' => $response_snapshot,
                 'status' => 'COMPLETED',
                 'submitted_at' => $now,
                 'created_at' => $now,
