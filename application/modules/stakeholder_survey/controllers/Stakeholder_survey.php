@@ -858,29 +858,236 @@ class Stakeholder_survey extends CI_Controller
         $this->load->view('parent/form', $this->d);
     }
 
+    private function build_answer_review($questions, $answers, $matrix_answers)
+    {
+        $review = array();
+
+        foreach ($questions as $question) {
+            $question_id = (int) $question['id'];
+            $entry = array(
+                'question' => $question['question'],
+                'question_indonesian' => $question['question_indonesian'],
+                'answers' => array()
+            );
+            $raw_answer = isset($answers[$question_id]) ? $answers[$question_id] : '';
+
+            if ($question['question_type'] === 'RATING_MATRIX') {
+                $question_matrix_answers = isset($matrix_answers[$question_id]) && is_array($matrix_answers[$question_id])
+                    ? $matrix_answers[$question_id]
+                    : array();
+                foreach ($question['items'] as $item) {
+                    $item_id = (int) $item['id'];
+                    $raw_rating = isset($question_matrix_answers[$item_id])
+                        ? $question_matrix_answers[$item_id]
+                        : '';
+                    $value = 'Not answered';
+                    if (is_scalar($raw_rating) && ctype_digit((string) $raw_rating)) {
+                        $rating = (int) $raw_rating;
+                        if ($rating > 0 && isset($question['options'][$rating - 1])) {
+                            $option = $question['options'][$rating - 1];
+                            $value = $rating . ' - ' . $option['option_label'];
+                            if (!empty($option['option_label_indonesian'])) {
+                                $value .= ' / ' . $option['option_label_indonesian'];
+                            }
+                        }
+                    }
+                    $entry['answers'][] = array(
+                        'label' => $item['item_label'],
+                        'label_indonesian' => $item['item_label_indonesian'],
+                        'value' => $value
+                    );
+                }
+
+                if (is_scalar($raw_answer) && trim((string) $raw_answer) !== '') {
+                    $entry['answers'][] = array(
+                        'label' => $question['comment_prompt'],
+                        'label_indonesian' => $question['comment_prompt_indonesian'],
+                        'value' => trim((string) $raw_answer)
+                    );
+                }
+            } elseif ($question['question_type'] === 'RATING') {
+                $value = 'Not answered';
+                if (is_scalar($raw_answer) && ctype_digit((string) $raw_answer)) {
+                    $rating = (int) $raw_answer;
+                    if ($rating > 0 && isset($question['options'][$rating - 1])) {
+                        $option = $question['options'][$rating - 1];
+                        $value = $rating . ' - ' . $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $value .= ' / ' . $option['option_label_indonesian'];
+                        }
+                    }
+                }
+                $entry['answers'][] = array('label' => 'Rating', 'label_indonesian' => '', 'value' => $value);
+            } elseif ($question['question_type'] === 'RADIO' || $question['question_type'] === 'CHECKBOX') {
+                $selected_ids = is_array($raw_answer)
+                    ? $raw_answer
+                    : ($question['question_type'] === 'CHECKBOX' && is_scalar($raw_answer)
+                        ? explode(',', (string) $raw_answer)
+                        : array($raw_answer));
+                $selected_labels = array();
+                foreach ($selected_ids as $selected_id) {
+                    if (!is_scalar($selected_id)) {
+                        continue;
+                    }
+                    foreach ($question['options'] as $option) {
+                        if ((string) $option['id'] === (string) $selected_id) {
+                            $label = $option['option_label'];
+                            if (!empty($option['option_label_indonesian'])) {
+                                $label .= ' / ' . $option['option_label_indonesian'];
+                            }
+                            $selected_labels[] = $label;
+                            break;
+                        }
+                    }
+                }
+                $entry['answers'][] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => !empty($selected_labels) ? implode(', ', $selected_labels) : 'Not answered'
+                );
+            } else {
+                $value = is_scalar($raw_answer) ? trim((string) $raw_answer) : '';
+                $entry['answers'][] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => $value !== '' ? $value : 'Not answered'
+                );
+            }
+
+            $review[] = $entry;
+        }
+
+        return $review;
+    }
+
     public function submit($survey_id)
     {
         $student_id = $this->require_student();
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Invalid request method.', 405);
+            return;
+        }
+
+        $survey_id = (int) $survey_id;
+        $survey = $this->db
+            ->where('id', $survey_id)
+            ->where('is_active', 'Y')
+            ->where('is_mandatory', 'Y')
+            ->get('stakeholder_surveys')
+            ->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $tahun = $this->db->where('id', (int) $survey['tahun_id'])->get('tahun')->row_array();
+        if (!$tahun) {
+            show_404();
+            return;
+        }
+
+        $answers = $this->input->post('answers');
+        $matrix_answers = $this->input->post('matrix_answers');
+        $answers = is_array($answers) ? $answers : array();
+        $matrix_answers = is_array($matrix_answers) ? $matrix_answers : array();
+        $class_id = $this->survey->get_student_class_id($student_id, $tahun['tahun']);
+        $questions = $this->survey->get_applicable_questions($survey_id, $class_id);
+
+        $this->d['survey'] = $survey;
+        $this->d['tahun'] = $tahun;
+        $this->d['student_id'] = $student_id;
+        $this->d['student'] = $this->db->select('id, nama')->where('id', $student_id)->get('m_siswa')->row_array();
+        $student_class = $class_id !== null
+            ? $this->db->select('nama')->where('id', (int) $class_id)->get('m_kelas')->row_array()
+            : null;
+        $this->d['student_class'] = $student_class ? $student_class['nama'] : '';
+        $this->d['questions'] = $questions;
+        $this->d['report_type'] = $survey['report_type'];
+        $this->d['answer_review'] = $this->build_answer_review($questions, $answers, $matrix_answers);
+        $this->d['answers'] = $answers;
+        $this->d['matrix_answers'] = $matrix_answers;
+        $this->load->view('parent/confirm', $this->d);
+    }
+
+    public function edit_answers($survey_id)
+    {
+        $student_id = $this->require_student();
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Invalid request method.', 405);
+            return;
+        }
+
+        $survey_id = (int) $survey_id;
+        $survey = $this->db
+            ->where('id', $survey_id)
+            ->where('is_active', 'Y')
+            ->where('is_mandatory', 'Y')
+            ->get('stakeholder_surveys')
+            ->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
+        $answers = $this->input->post('answers');
+        $matrix_answers = $this->input->post('matrix_answers');
+        $this->session->set_flashdata('survey_answers', is_array($answers) ? $answers : array());
+        $this->session->set_flashdata('survey_matrix_answers', is_array($matrix_answers) ? $matrix_answers : array());
+        redirect('stakeholder_survey/form/' . $survey_id . '/' . $survey['report_type'] . '/' . $student_id);
+    }
+
+    public function complete($survey_id)
+    {
+        $student_id = $this->require_student();
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Invalid request method.', 405);
+            return;
+        }
+
+        $survey_id = (int) $survey_id;
+        $survey = $this->db
+            ->where('id', $survey_id)
+            ->where('is_active', 'Y')
+            ->where('is_mandatory', 'Y')
+            ->get('stakeholder_surveys')
+            ->row_array();
+        if (!$survey) {
+            show_404();
+            return;
+        }
+
         $parent_id = (int) $this->session->userdata($this->sespre . 'id');
-        $answers = (array) $this->input->post('answers');
-        $matrix_answers = (array) $this->input->post('matrix_answers');
-        $result = $this->survey->save_submission((int) $survey_id, $parent_id, $student_id, $answers, $matrix_answers);
+        $answers = $this->input->post('answers');
+        $matrix_answers = $this->input->post('matrix_answers');
+        $answers = is_array($answers) ? $answers : array();
+        $matrix_answers = is_array($matrix_answers) ? $matrix_answers : array();
+        $result = $this->survey->save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers);
 
         if (!$result['ok']) {
             $this->session->set_flashdata('survey_error', $result['error']);
             $this->session->set_flashdata('survey_answers', $answers);
             $this->session->set_flashdata('survey_matrix_answers', $matrix_answers);
-            redirect('stakeholder_survey/form/' . $survey_id . '/' . $this->input->post('report_type') . '/' . $student_id);
+            redirect('stakeholder_survey/form/' . $survey_id . '/' . $survey['report_type'] . '/' . $student_id);
             return;
         }
 
-        $redirect_url = $this->session->userdata('stakeholder_survey_redirect');
         $this->session->unset_userdata('stakeholder_survey_redirect');
-        if ($redirect_url) {
-            redirect($redirect_url);
+        redirect('stakeholder_survey/success/' . $survey_id);
+    }
+
+    public function success($survey_id)
+    {
+        $student_id = $this->require_student();
+        $survey_id = (int) $survey_id;
+        $survey = $this->db->where('id', $survey_id)->get('stakeholder_surveys')->row_array();
+        if (!$survey || !$this->survey->is_completed($survey_id, $student_id)) {
+            show_404();
             return;
         }
-        redirect('lihat_raport');
+
+        $this->d['survey'] = $survey;
+        $this->d['report_url'] = base_url('lihat_raport');
+        $this->load->view('parent/success', $this->d);
     }
 
     public function check($student_id, $tahun_code, $report_type)

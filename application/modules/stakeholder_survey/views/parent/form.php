@@ -9,6 +9,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,7 +30,9 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       --danger: #a43838;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -153,8 +156,8 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       margin-top: 21px;
       padding: 7px 12px;
       color: #fff;
-      background: rgba(255,255,255,.12);
-      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .2);
       border-radius: 999px;
       font-size: 13px;
     }
@@ -211,7 +214,9 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       font-size: 13px;
     }
 
-    .progress-copy strong { color: var(--navy); }
+    .progress-copy strong {
+      color: var(--navy);
+    }
 
     .progress-track {
       height: 7px;
@@ -248,7 +253,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
 
     .question-card:focus-within {
       border-color: #b6cc8b;
-      box-shadow: 0 0 0 3px rgba(143,184,62,.1);
+      box-shadow: 0 0 0 3px rgba(143, 184, 62, .1);
     }
 
     .question-title {
@@ -296,13 +301,15 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       gap: 9px;
     }
 
-    .rating-option, .choice-option {
+    .rating-option,
+    .choice-option {
       position: relative;
       display: block;
       cursor: pointer;
     }
 
-    .rating-option input, .choice-option input {
+    .rating-option input,
+    .choice-option input {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -337,17 +344,17 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       font-weight: 400;
     }
 
-    .rating-option input:checked + span,
-    .choice-option input:checked + span {
+    .rating-option input:checked+span,
+    .choice-option input:checked+span {
       color: var(--navy);
       background: #f4f8eb;
       border-color: var(--green);
       box-shadow: inset 0 0 0 1px var(--green);
     }
 
-    .rating-option input:focus-visible + span,
-    .choice-option input:focus-visible + span {
-      outline: 3px solid rgba(143,184,62,.35);
+    .rating-option input:focus-visible+span,
+    .choice-option input:focus-visible+span {
+      outline: 3px solid rgba(143, 184, 62, .35);
       outline-offset: 2px;
     }
 
@@ -491,7 +498,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       gap: 9px;
     }
 
-    .choice-option > span {
+    .choice-option>span {
       min-height: 48px;
       display: flex;
       align-items: center;
@@ -516,7 +523,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       line-height: 1.4;
     }
 
-    .choice-option input:checked + span .choice-mark {
+    .choice-option input:checked+span .choice-mark {
       border: 5px solid var(--green);
     }
 
@@ -524,7 +531,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       border-radius: 4px;
     }
 
-    .checkbox-question .choice-option input:checked + span .choice-mark {
+    .checkbox-question .choice-option input:checked+span .choice-mark {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -532,7 +539,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       background: var(--green);
     }
 
-    .checkbox-question .choice-option input:checked + span .choice-mark:after {
+    .checkbox-question .choice-option input:checked+span .choice-mark:after {
       content: "";
       width: 8px;
       height: 4px;
@@ -577,7 +584,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
     textarea:focus {
       outline: 0;
       border-color: var(--green);
-      box-shadow: 0 0 0 3px rgba(143,184,62,.12);
+      box-shadow: 0 0 0 3px rgba(143, 184, 62, .12);
     }
 
     .character-count {
@@ -610,7 +617,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       background: var(--maroon);
       border: 0;
       border-radius: 10px;
-      box-shadow: 0 5px 12px rgba(141,0,0,.2);
+      box-shadow: 0 5px 12px rgba(141, 0, 0, .2);
       cursor: pointer;
       font: inherit;
       font-weight: 700;
@@ -630,26 +637,88 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
     }
 
     @media (max-width: 600px) {
-      .page { width: calc(100% - 20px); margin: 20px auto 30px; }
-      .hero { padding: 30px 20px 26px; border-radius: 16px 16px 0 0; }
-      .brand { gap: 11px; margin-bottom: 16px; }
-      .brand-mark { width: 66px; height: 66px; flex-basis: 66px; }
-      .brand-mark img { width: 278px; }
-      .brand-copy strong { font-size: 13px; letter-spacing: .05em; }
-      .brand-copy small { font-size: 9px; }
-      .brand-copy .brand-tagline { font-size: 7px; }
-      .hero-description { font-size: 14px; }
-      .form-shell { padding: 20px 14px 24px; border-radius: 0 0 16px 16px; }
-      .question-card { padding: 16px 13px; }
-      .question-title { gap: 9px; font-size: 15px; }
-      .rating-options { gap: 5px; }
-      .rating-option span { min-height: 52px; border-radius: 8px; }
-      .rating-option small { font-size: 9px; }
-      .submit-row { align-items: stretch; flex-direction: column; gap: 12px; }
-      .submit-button { width: 100%; }
+      .page {
+        width: calc(100% - 20px);
+        margin: 20px auto 30px;
+      }
+
+      .hero {
+        padding: 30px 20px 26px;
+        border-radius: 16px 16px 0 0;
+      }
+
+      .brand {
+        gap: 11px;
+        margin-bottom: 16px;
+      }
+
+      .brand-mark {
+        width: 66px;
+        height: 66px;
+        flex-basis: 66px;
+      }
+
+      .brand-mark img {
+        width: 278px;
+      }
+
+      .brand-copy strong {
+        font-size: 13px;
+        letter-spacing: .05em;
+      }
+
+      .brand-copy small {
+        font-size: 9px;
+      }
+
+      .brand-copy .brand-tagline {
+        font-size: 7px;
+      }
+
+      .hero-description {
+        font-size: 14px;
+      }
+
+      .form-shell {
+        padding: 20px 14px 24px;
+        border-radius: 0 0 16px 16px;
+      }
+
+      .question-card {
+        padding: 16px 13px;
+      }
+
+      .question-title {
+        gap: 9px;
+        font-size: 15px;
+      }
+
+      .rating-options {
+        gap: 5px;
+      }
+
+      .rating-option span {
+        min-height: 52px;
+        border-radius: 8px;
+      }
+
+      .rating-option small {
+        font-size: 9px;
+      }
+
+      .submit-row {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .submit-button {
+        width: 100%;
+      }
     }
   </style>
 </head>
+
 <body>
   <main class="page">
     <section class="hero">
@@ -666,9 +735,10 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       <p class="eyebrow">Your feedback matters</p>
       <h1><?= $escape($survey['title']); ?></h1>
       <?php if (!empty($survey['description'])): ?>
-        <p class="hero-description"><?= nl2br($escape($survey['description'])); ?></p>
+      <p class="hero-description"><?= nl2br($escape($survey['description'])); ?></p>
       <?php else: ?>
-        <p class="hero-description">Your feedback helps us continue improving our learning experience and school community.</p>
+      <p class="hero-description">Your feedback helps us continue improving our learning experience and school
+        community.</p>
       <?php endif; ?>
       <span class="period">
         <?= $escape($report_type); ?> Report
@@ -691,94 +761,94 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
           <strong>Your progress</strong>
           <span><span id="answered-count">0</span> of <?= count($questions); ?> answered</span>
         </div>
-        <div class="progress-track"><div class="progress-value" id="progress-value"></div></div>
+        <div class="progress-track">
+          <div class="progress-value" id="progress-value"></div>
+        </div>
       </div>
 
       <?php if (!empty($survey_error)): ?>
-        <div class="alert" role="alert"><?= $escape($survey_error); ?></div>
+      <div class="alert" role="alert"><?= $escape($survey_error); ?></div>
       <?php endif; ?>
 
-      <form id="survey-form" method="post" action="<?= base_url('stakeholder_survey/submit/' . (int) $survey['id']); ?>">
+      <form id="survey-form" method="post"
+        action="<?= base_url('stakeholder_survey/submit/' . (int) $survey['id']); ?>">
         <input type="hidden" name="report_type" value="<?= $escape($report_type); ?>">
 
         <?php foreach ($questions as $question): ?>
-          <fieldset
-            class="question-card <?= $question['question_type'] === 'CHECKBOX' ? 'checkbox-question' : ''; ?> <?= $question['question_type'] === 'RATING_MATRIX' ? 'matrix-question' : ''; ?>"
-            data-question
-            <?= $question['question_type'] === 'RATING_MATRIX' ? 'data-matrix-required="' . $question['is_required'] . '"' : ''; ?>
-          >
-            <legend class="question-title">
-              <span>
-                <span class="question-copy">
-                  <span>
-                    <?= $escape($question['question']); ?>
-                    <?php if ($question['is_required'] === 'Y'): ?>
-                      <span class="required" aria-label="required">*</span>
-                    <?php else: ?>
-                      <span class="optional">Optional</span>
-                    <?php endif; ?>
-                  </span>
-                  <?php if (!empty($question['question_indonesian'])): ?>
-                    <small class="indonesian-copy"><?= $escape($question['question_indonesian']); ?></small>
+        <fieldset
+          class="question-card <?= $question['question_type'] === 'CHECKBOX' ? 'checkbox-question' : ''; ?> <?= $question['question_type'] === 'RATING_MATRIX' ? 'matrix-question' : ''; ?>"
+          data-question
+          <?= $question['question_type'] === 'RATING_MATRIX' ? 'data-matrix-required="' . $question['is_required'] . '"' : ''; ?>>
+          <legend class="question-title">
+            <span>
+              <span class="question-copy">
+                <span>
+                  <?= $escape($question['question']); ?>
+                  <?php if ($question['is_required'] === 'Y'): ?>
+                  <span class="required" aria-label="required">*</span>
+                  <?php else: ?>
+                  <span class="optional">Optional</span>
                   <?php endif; ?>
                 </span>
+                <?php if (!empty($question['question_indonesian'])): ?>
+                <small class="indonesian-copy"><?= $escape($question['question_indonesian']); ?></small>
+                <?php endif; ?>
               </span>
-            </legend>
+            </span>
+          </legend>
 
-            <?php if ($question['question_type'] === 'RATING_MATRIX'): ?>
-              <div class="matrix-scroll">
-                <table class="matrix-table">
-                  <thead>
-                    <tr>
-                      <th></th>
-                      <?php foreach ($question['options'] as $rating_index => $rating_option): ?>
-                        <th>
-                          <?= $rating_index + 1; ?><br>
-                          <?= $escape($rating_option['option_label']); ?>
-                          <?php if (!empty($rating_option['option_label_indonesian'])): ?>
-                            <small class="indonesian-copy"><?= $escape($rating_option['option_label_indonesian']); ?></small>
-                          <?php endif; ?>
-                        </th>
-                      <?php endforeach; ?>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <?php foreach ($question['items'] as $item): ?>
-                      <tr data-matrix-item>
-                        <th scope="row">
-                          <span class="matrix-item-copy">
-                            <span><?= $escape($item['item_label']); ?></span>
-                            <?php if (!empty($item['item_label_indonesian'])): ?>
-                              <small class="indonesian-copy"><?= $escape($item['item_label_indonesian']); ?></small>
-                            <?php endif; ?>
-                          </span>
-                        </th>
-                        <?php foreach ($question['options'] as $rating_index => $rating_option): ?>
-                          <?php
+          <?php if ($question['question_type'] === 'RATING_MATRIX'): ?>
+          <div class="matrix-scroll">
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <?php foreach ($question['options'] as $rating_index => $rating_option): ?>
+                  <th>
+                    <?= $rating_index + 1; ?><br>
+                    <?= $escape($rating_option['option_label']); ?>
+                    <?php if (!empty($rating_option['option_label_indonesian'])): ?>
+                    <small class="indonesian-copy"><?= $escape($rating_option['option_label_indonesian']); ?></small>
+                    <?php endif; ?>
+                  </th>
+                  <?php endforeach; ?>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($question['items'] as $item): ?>
+                <tr data-matrix-item>
+                  <th scope="row">
+                    <span class="matrix-item-copy">
+                      <span><?= $escape($item['item_label']); ?></span>
+                      <?php if (!empty($item['item_label_indonesian'])): ?>
+                      <small class="indonesian-copy"><?= $escape($item['item_label_indonesian']); ?></small>
+                      <?php endif; ?>
+                    </span>
+                  </th>
+                  <?php foreach ($question['options'] as $rating_index => $rating_option): ?>
+                  <?php
                             $rating = $rating_index + 1;
                             $old_rating = isset($old_matrix_answers[$question['id']][$item['id']])
                               ? (int) $old_matrix_answers[$question['id']][$item['id']]
                               : 0;
                             $input_id = 'q' . (int) $question['id'] . '-item-' . (int) $item['id'] . '-rating-' . $rating;
                           ?>
-                          <td data-rating-label="<?= $escape($rating_option['option_label'] . (!empty($rating_option['option_label_indonesian']) ? ' / ' . $rating_option['option_label_indonesian'] : '')); ?>">
-                            <input
-                              id="<?= $input_id; ?>"
-                              type="radio"
-                              name="matrix_answers[<?= (int) $question['id']; ?>][<?= (int) $item['id']; ?>]"
-                              value="<?= $rating; ?>"
-                              aria-label="<?= $escape($item['item_label'] . ': ' . $rating_option['option_label']); ?>"
-                              <?= $old_rating === $rating ? 'checked' : ''; ?>
-                              <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>
-                            >
-                          </td>
-                        <?php endforeach; ?>
-                      </tr>
-                    <?php endforeach; ?>
-                  </tbody>
-                </table>
-              </div>
-              <?php
+                  <td
+                    data-rating-label="<?= $escape($rating_option['option_label'] . (!empty($rating_option['option_label_indonesian']) ? ' / ' . $rating_option['option_label_indonesian'] : '')); ?>">
+                    <input id="<?= $input_id; ?>" type="radio"
+                      name="matrix_answers[<?= (int) $question['id']; ?>][<?= (int) $item['id']; ?>]"
+                      value="<?= $rating; ?>"
+                      aria-label="<?= $escape($item['item_label'] . ': ' . $rating_option['option_label']); ?>"
+                      <?= $old_rating === $rating ? 'checked' : ''; ?>
+                      <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>>
+                  </td>
+                  <?php endforeach; ?>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <?php
                 $comment_prompt = !empty($question['comment_prompt'])
                   ? $question['comment_prompt']
                   : 'Which service needs the most improvement, and what would you suggest?';
@@ -787,142 +857,139 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                   : '';
                 $comment_answer = isset($old_answers[$question['id']]) ? $old_answers[$question['id']] : '';
               ?>
-              <div class="matrix-comment">
-                <label for="q<?= (int) $question['id']; ?>-comment">
-                  <?= $escape($comment_prompt); ?>
-                  <?php if ($comment_prompt_indonesian !== ''): ?>
-                    <small class="indonesian-copy"><?= $escape($comment_prompt_indonesian); ?></small>
-                  <?php endif; ?>
-                  <small class="optional">Optional</small>
-                </label>
-                <textarea
-                  id="q<?= (int) $question['id']; ?>-comment"
-                  name="answers[<?= (int) $question['id']; ?>]"
-                  rows="4"
-                  placeholder="Share your suggestion here..."
-                  <?= !empty($question['max_length']) ? 'maxlength="' . (int) $question['max_length'] . '"' : ''; ?>
-                ><?= $escape($comment_answer); ?></textarea>
-                <?php if (!empty($question['max_length'])): ?>
-                  <div class="character-count"><span data-character-count>0</span> / <?= (int) $question['max_length']; ?> characters</div>
-                <?php endif; ?>
-              </div>
+          <div class="matrix-comment">
+            <label for="q<?= (int) $question['id']; ?>-comment">
+              <?= $escape($comment_prompt); ?>
+              <?php if ($comment_prompt_indonesian !== ''): ?>
+              <small class="indonesian-copy"><?= $escape($comment_prompt_indonesian); ?></small>
+              <?php endif; ?>
+              <small class="optional">Optional</small>
+            </label>
+            <textarea id="q<?= (int) $question['id']; ?>-comment" name="answers[<?= (int) $question['id']; ?>]" rows="4"
+              placeholder="Share your suggestion here..."
+              <?= !empty($question['max_length']) ? 'maxlength="' . (int) $question['max_length'] . '"' : ''; ?>><?= $escape($comment_answer); ?></textarea>
+            <?php if (!empty($question['max_length'])): ?>
+            <div class="character-count"><span data-character-count>0</span> / <?= (int) $question['max_length']; ?>
+              characters</div>
+            <?php endif; ?>
+          </div>
 
-            <?php elseif ($question['question_type'] === 'RATING'): ?>
-              <?php $rating_scale = count($question['options']); ?>
-              <div class="rating-options" style="grid-template-columns: repeat(<?= $rating_scale; ?>, minmax(48px, 1fr));">
-                <?php
+          <?php elseif ($question['question_type'] === 'RATING'): ?>
+          <?php $rating_scale = count($question['options']); ?>
+          <div class="rating-options" style="grid-template-columns: repeat(<?= $rating_scale; ?>, minmax(48px, 1fr));">
+            <?php
                   foreach ($question['options'] as $rating_index => $rating_option):
                     $rating = $rating_index + 1;
                     $checked = isset($old_answers[$question['id']]) && (int) $old_answers[$question['id']] === $rating;
                     $input_id = 'q' . (int) $question['id'] . '-rating-' . $rating;
                 ?>
-                  <label class="rating-option" for="<?= $input_id; ?>">
-                    <input id="<?= $input_id; ?>" type="radio" name="answers[<?= (int) $question['id']; ?>]" value="<?= $rating; ?>" <?= $checked ? 'checked' : ''; ?> <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>>
-                    <span>
-                      <?= $rating; ?>
-                      <small><?= $escape($rating_option['option_label']); ?></small>
-                      <?php if (!empty($rating_option['option_label_indonesian'])): ?>
-                        <small class="indonesian-copy"><?= $escape($rating_option['option_label_indonesian']); ?></small>
-                      <?php endif; ?>
-                    </span>
-                  </label>
-                <?php endforeach; ?>
-              </div>
+            <label class="rating-option" for="<?= $input_id; ?>">
+              <input id="<?= $input_id; ?>" type="radio" name="answers[<?= (int) $question['id']; ?>]"
+                value="<?= $rating; ?>" <?= $checked ? 'checked' : ''; ?>
+                <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>>
+              <span>
+                <?= $rating; ?>
+                <small><?= $escape($rating_option['option_label']); ?></small>
+                <?php if (!empty($rating_option['option_label_indonesian'])): ?>
+                <small class="indonesian-copy"><?= $escape($rating_option['option_label_indonesian']); ?></small>
+                <?php endif; ?>
+              </span>
+            </label>
+            <?php endforeach; ?>
+          </div>
 
-            <?php elseif ($question['question_type'] === 'CHECKBOX'): ?>
-              <?php
+          <?php elseif ($question['question_type'] === 'CHECKBOX'): ?>
+          <?php
                 $minimum_choices = $question['min_choices'] === null ? 0 : (int) $question['min_choices'];
                 if ($question['is_required'] === 'Y') {
                   $minimum_choices = max(1, $minimum_choices);
                 }
                 $maximum_choices = $question['max_choices'] === null ? '' : (int) $question['max_choices'];
               ?>
-              <div
-                class="checkbox-group"
-                data-checkbox-min="<?= $minimum_choices; ?>"
-                data-checkbox-max="<?= $maximum_choices; ?>"
-              >
-                <div class="checkbox-guidance">
-                  <span>
-                    <?php if ($minimum_choices > 0 && $maximum_choices !== ''): ?>
-                      Choose <?= $minimum_choices; ?> to <?= $maximum_choices; ?> options.
-                    <?php elseif ($minimum_choices > 0): ?>
-                      Choose at least <?= $minimum_choices; ?> option(s).
-                    <?php elseif ($maximum_choices !== ''): ?>
-                      Choose up to <?= $maximum_choices; ?> option(s).
-                    <?php else: ?>
-                      Choose any number of options.
-                    <?php endif; ?>
-                  </span>
-                  <span><span data-checkbox-count>0</span> selected</span>
-                </div>
-                <?php
+          <div class="checkbox-group" data-checkbox-min="<?= $minimum_choices; ?>"
+            data-checkbox-max="<?= $maximum_choices; ?>">
+            <div class="checkbox-guidance">
+              <span>
+                <?php if ($minimum_choices > 0 && $maximum_choices !== ''): ?>
+                Choose <?= $minimum_choices; ?> to <?= $maximum_choices; ?> options.
+                <?php elseif ($minimum_choices > 0): ?>
+                Choose at least <?= $minimum_choices; ?> option(s).
+                <?php elseif ($maximum_choices !== ''): ?>
+                Choose up to <?= $maximum_choices; ?> option(s).
+                <?php else: ?>
+                Choose any number of options.
+                <?php endif; ?>
+              </span>
+              <span><span data-checkbox-count>0</span> selected</span>
+            </div>
+            <?php
                   $old_checkbox_answers = isset($old_answers[$question['id']])
                     ? (is_array($old_answers[$question['id']]) ? $old_answers[$question['id']] : explode(',', (string) $old_answers[$question['id']]))
                     : array();
                 ?>
-                <?php foreach ($question['options'] as $option): ?>
-                  <?php
+            <?php foreach ($question['options'] as $option): ?>
+            <?php
                     $input_id = 'q' . (int) $question['id'] . '-checkbox-' . (int) $option['id'];
                     $checked = in_array((string) $option['id'], array_map('strval', $old_checkbox_answers), true);
                   ?>
-                  <label class="choice-option" for="<?= $input_id; ?>">
-                    <input id="<?= $input_id; ?>" type="checkbox" name="answers[<?= (int) $question['id']; ?>][]" value="<?= (int) $option['id']; ?>" <?= $checked ? 'checked' : ''; ?>>
-                    <span>
-                      <i class="choice-mark" aria-hidden="true"></i>
-                      <span class="choice-copy">
-                        <span><?= $escape($option['option_label']); ?></span>
-                        <?php if (!empty($option['option_label_indonesian'])): ?>
-                          <small class="indonesian-copy"><?= $escape($option['option_label_indonesian']); ?></small>
-                        <?php endif; ?>
-                      </span>
-                    </span>
-                  </label>
-                <?php endforeach; ?>
-                <p class="checkbox-error" data-checkbox-error role="alert"></p>
-              </div>
+            <label class="choice-option" for="<?= $input_id; ?>">
+              <input id="<?= $input_id; ?>" type="checkbox" name="answers[<?= (int) $question['id']; ?>][]"
+                value="<?= (int) $option['id']; ?>" <?= $checked ? 'checked' : ''; ?>>
+              <span>
+                <i class="choice-mark" aria-hidden="true"></i>
+                <span class="choice-copy">
+                  <span><?= $escape($option['option_label']); ?></span>
+                  <?php if (!empty($option['option_label_indonesian'])): ?>
+                  <small class="indonesian-copy"><?= $escape($option['option_label_indonesian']); ?></small>
+                  <?php endif; ?>
+                </span>
+              </span>
+            </label>
+            <?php endforeach; ?>
+            <p class="checkbox-error" data-checkbox-error role="alert"></p>
+          </div>
 
-            <?php elseif ($question['question_type'] === 'RADIO'): ?>
-              <div class="choice-list">
-                <?php foreach ($question['options'] as $option): ?>
-                  <?php
+          <?php elseif ($question['question_type'] === 'RADIO'): ?>
+          <div class="choice-list">
+            <?php foreach ($question['options'] as $option): ?>
+            <?php
                     $input_id = 'q' . (int) $question['id'] . '-option-' . (int) $option['id'];
                     $checked = isset($old_answers[$question['id']]) && (int) $old_answers[$question['id']] === (int) $option['id'];
                   ?>
-                  <label class="choice-option" for="<?= $input_id; ?>">
-                    <input id="<?= $input_id; ?>" type="radio" name="answers[<?= (int) $question['id']; ?>]" value="<?= (int) $option['id']; ?>" <?= $checked ? 'checked' : ''; ?> <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>>
-                    <span>
-                      <i class="choice-mark" aria-hidden="true"></i>
-                      <span class="choice-copy">
-                        <span><?= $escape($option['option_label']); ?></span>
-                        <?php if (!empty($option['option_label_indonesian'])): ?>
-                          <small class="indonesian-copy"><?= $escape($option['option_label_indonesian']); ?></small>
-                        <?php endif; ?>
-                      </span>
-                    </span>
-                  </label>
-                <?php endforeach; ?>
-              </div>
+            <label class="choice-option" for="<?= $input_id; ?>">
+              <input id="<?= $input_id; ?>" type="radio" name="answers[<?= (int) $question['id']; ?>]"
+                value="<?= (int) $option['id']; ?>" <?= $checked ? 'checked' : ''; ?>
+                <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>>
+              <span>
+                <i class="choice-mark" aria-hidden="true"></i>
+                <span class="choice-copy">
+                  <span><?= $escape($option['option_label']); ?></span>
+                  <?php if (!empty($option['option_label_indonesian'])): ?>
+                  <small class="indonesian-copy"><?= $escape($option['option_label_indonesian']); ?></small>
+                  <?php endif; ?>
+                </span>
+              </span>
+            </label>
+            <?php endforeach; ?>
+          </div>
 
-            <?php else: ?>
-              <?php $answer = isset($old_answers[$question['id']]) ? $old_answers[$question['id']] : ''; ?>
-              <textarea
-                name="answers[<?= (int) $question['id']; ?>]"
-                rows="4"
-                placeholder="Share your thoughts here..."
-                <?= !empty($question['max_length']) ? 'maxlength="' . (int) $question['max_length'] . '"' : ''; ?>
-                <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>
-              ><?= $escape($answer); ?></textarea>
-              <?php if (!empty($question['max_length'])): ?>
-                <div class="character-count"><span data-character-count>0</span> / <?= (int) $question['max_length']; ?> characters</div>
-              <?php endif; ?>
-            <?php endif; ?>
-          </fieldset>
+          <?php else: ?>
+          <?php $answer = isset($old_answers[$question['id']]) ? $old_answers[$question['id']] : ''; ?>
+          <textarea name="answers[<?= (int) $question['id']; ?>]" rows="4" placeholder="Share your thoughts here..."
+            <?= !empty($question['max_length']) ? 'maxlength="' . (int) $question['max_length'] . '"' : ''; ?>
+            <?= $question['is_required'] === 'Y' ? 'required' : ''; ?>><?= $escape($answer); ?></textarea>
+          <?php if (!empty($question['max_length'])): ?>
+          <div class="character-count"><span data-character-count>0</span> / <?= (int) $question['max_length']; ?>
+            characters</div>
+          <?php endif; ?>
+          <?php endif; ?>
+        </fieldset>
         <?php endforeach; ?>
 
         <div class="submit-row">
-          <p class="privacy-note">Your answers are submitted securely and will help the school improve its programs and services.</p>
-          <button class="submit-button" type="submit">Submit feedback <span aria-hidden="true">&rarr;</span></button>
+          <p class="privacy-note">Your answers are submitted securely and will help the school improve its programs and
+            services.</p>
+          <button class="submit-button" type="submit">Review answers <span aria-hidden="true">&rarr;</span></button>
         </div>
       </form>
     </section>
@@ -944,9 +1011,9 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
             var ratedItems = question.querySelectorAll('[data-matrix-item] input[type="radio"]:checked').length;
             var matrixComment = question.querySelector('textarea');
             var requiredMatrix = question.getAttribute('data-matrix-required') === 'Y';
-            var matrixAnswered = requiredMatrix
-              ? ratedItems === matrixRows.length
-              : (ratedItems > 0 || (matrixComment && matrixComment.value.trim() !== ''));
+            var matrixAnswered = requiredMatrix ?
+              ratedItems === matrixRows.length :
+              (ratedItems > 0 || (matrixComment && matrixComment.value.trim() !== ''));
             if (matrixAnswered) answered++;
             return;
           }
@@ -1023,4 +1090,5 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
     }());
   </script>
 </body>
+
 </html>
