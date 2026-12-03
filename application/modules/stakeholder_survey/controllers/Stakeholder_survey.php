@@ -120,8 +120,20 @@ class Stakeholder_survey extends CI_Controller
         $id = (int) $this->input->post('id');
         $tahun_id = (int) $this->input->post('tahun_id');
         $report_type = strtoupper(trim($this->input->post('report_type')));
+        $start_date = trim((string) $this->input->post('start_date'));
+        $end_date = trim((string) $this->input->post('end_date'));
+        $valid_start_date = DateTime::createFromFormat('!Y-m-d', $start_date);
+        $valid_end_date = DateTime::createFromFormat('!Y-m-d', $end_date);
 
-        if ($tahun_id < 1 || !in_array($report_type, array('MIDTERM', 'FINAL'), true)) {
+        if (
+            $tahun_id < 1
+            || !in_array($report_type, array('MIDTERM', 'FINAL'), true)
+            || !$valid_start_date
+            || $valid_start_date->format('Y-m-d') !== $start_date
+            || !$valid_end_date
+            || $valid_end_date->format('Y-m-d') !== $end_date
+            || $start_date > $end_date
+        ) {
             j(array('status' => 'failed', 'data' => 'Invalid survey data.'));
             return;
         }
@@ -141,6 +153,8 @@ class Stakeholder_survey extends CI_Controller
         $data = array(
             'tahun_id' => $tahun_id,
             'report_type' => $report_type,
+            'start_date' => $start_date,
+            'end_date' => $end_date,
             'title' => trim($this->input->post('title')),
             'description' => trim($this->input->post('description')),
             'is_mandatory' => $this->input->post('is_mandatory') === 'Y' ? 'Y' : 'N',

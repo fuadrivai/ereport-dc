@@ -29,6 +29,23 @@
         </div>
       </div>
       <div class="form-group">
+        <label class="col-sm-3 control-label">Survey Period</label>
+        <div class="col-sm-9">
+          <div class="row">
+            <div class="col-sm-6">
+              <label for="survey_start_date">Start Date</label>
+              <input id="survey_start_date" type="date" name="start_date" class="form-control"
+                value="<?= !empty($survey['start_date']) ? htmlspecialchars($survey['start_date']) : ''; ?>" required>
+            </div>
+            <div class="col-sm-6">
+              <label for="survey_end_date">End Date</label>
+              <input id="survey_end_date" type="date" name="end_date" class="form-control"
+                value="<?= !empty($survey['end_date']) ? htmlspecialchars($survey['end_date']) : ''; ?>" required>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
         <label class="col-sm-3 control-label">Title</label>
         <div class="col-sm-9"><input name="title" class="form-control"
             value="<?= !empty($survey) ? htmlspecialchars($survey['title']) : ''; ?>" required></div>

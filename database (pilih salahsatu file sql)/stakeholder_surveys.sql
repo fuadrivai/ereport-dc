@@ -4,6 +4,8 @@ CREATE TABLE IF NOT EXISTS stakeholder_surveys (
   report_type ENUM('MIDTERM','FINAL') NOT NULL,
   title VARCHAR(150) NOT NULL,
   description TEXT NULL,
+  start_date DATE NULL,
+  end_date DATE NULL,
   is_mandatory ENUM('Y','N') NOT NULL DEFAULT 'Y',
   is_active ENUM('Y','N') NOT NULL DEFAULT 'N',
   created_by INT NULL,
