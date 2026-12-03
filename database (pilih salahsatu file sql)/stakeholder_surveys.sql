@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS stakeholder_survey_questions (
   max_choices INT UNSIGNED NULL,
   sort_order INT UNSIGNED NOT NULL DEFAULT 0,
   is_active ENUM('Y','N') NOT NULL DEFAULT 'Y',
+  is_ranked ENUM('Y','N') NOT NULL DEFAULT 'N',
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   PRIMARY KEY (id),

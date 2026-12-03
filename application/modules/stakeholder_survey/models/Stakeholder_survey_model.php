@@ -111,6 +111,33 @@ class Stakeholder_survey_model extends CI_Model
         return $old_answers;
     }
 
+    public function parse_checkbox_answer($answer)
+    {
+        $answer_text = is_scalar($answer) ? (string) $answer : '';
+        $decoded = json_decode($answer_text, true);
+
+        if (
+            is_array($decoded)
+            && isset($decoded['format'], $decoded['selected_ids'])
+            && $decoded['format'] === 'ranked_v1'
+            && is_array($decoded['selected_ids'])
+        ) {
+            $selected_ids = array();
+            foreach ($decoded['selected_ids'] as $option_id) {
+                if (is_scalar($option_id) && ctype_digit((string) $option_id) && (int) $option_id > 0) {
+                    $selected_ids[] = (int) $option_id;
+                }
+            }
+            return array('selected_ids' => $selected_ids, 'ranked' => true);
+        }
+
+        $selected_ids = trim($answer_text) === '' ? array() : explode(',', $answer_text);
+        $selected_ids = array_values(array_filter(array_map('intval', $selected_ids), function ($option_id) {
+            return $option_id > 0;
+        }));
+        return array('selected_ids' => $selected_ids, 'ranked' => false);
+    }
+
     public function has_unanswered_questions($survey_id, $student_id, $class_id)
     {
         $questions = $this->get_applicable_questions($survey_id, $class_id);
@@ -233,24 +260,44 @@ class Stakeholder_survey_model extends CI_Model
                     'label_indonesian' => '',
                     'value' => $value
                 );
-            } elseif ($question['question_type'] === 'RADIO' || $question['question_type'] === 'CHECKBOX') {
-                $selected_ids = $question['question_type'] === 'CHECKBOX'
-                    ? array_map('intval', explode(',', $raw_answer))
-                    : array((int) $raw_answer);
+            } elseif ($question['question_type'] === 'CHECKBOX') {
+                $parsed_answer = $this->parse_checkbox_answer($raw_answer);
                 $selected_labels = array();
-                foreach ($question['options'] as $option) {
-                    if (in_array((int) $option['id'], $selected_ids, true)) {
-                        $label = $option['option_label'];
-                        if (!empty($option['option_label_indonesian'])) {
-                            $label .= ' / ' . $option['option_label_indonesian'];
+                foreach ($parsed_answer['selected_ids'] as $rank_index => $option_id) {
+                    foreach ($question['options'] as $option) {
+                        if ((int) $option['id'] === $option_id) {
+                            $label = $option['option_label'];
+                            if (!empty($option['option_label_indonesian'])) {
+                                $label .= ' / ' . $option['option_label_indonesian'];
+                            }
+                            $selected_labels[] = $parsed_answer['ranked']
+                                ? ($rank_index + 1) . '. ' . $label
+                                : $label;
+                            break;
                         }
-                        $selected_labels[] = $label;
                     }
                 }
                 $display_answers[] = array(
                     'label' => 'Answer',
                     'label_indonesian' => '',
                     'value' => !empty($selected_labels) ? implode(', ', $selected_labels) : 'Not answered'
+                );
+            } elseif ($question['question_type'] === 'RADIO') {
+                $selected_id = (int) $raw_answer;
+                $selected_label = '';
+                foreach ($question['options'] as $option) {
+                    if ((int) $option['id'] === $selected_id) {
+                        $selected_label = $option['option_label'];
+                        if (!empty($option['option_label_indonesian'])) {
+                            $selected_label .= ' / ' . $option['option_label_indonesian'];
+                        }
+                        break;
+                    }
+                }
+                $display_answers[] = array(
+                    'label' => 'Answer',
+                    'label_indonesian' => '',
+                    'value' => $selected_label !== '' ? $selected_label : 'Not answered'
                 );
             } else {
                 $display_answers[] = array(
@@ -270,7 +317,7 @@ class Stakeholder_survey_model extends CI_Model
         return json_encode($snapshot, JSON_UNESCAPED_UNICODE);
     }
 
-    public function save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers = array())
+    public function save_submission($survey_id, $parent_id, $student_id, $answers, $matrix_answers = array(), $rank_answers = array())
     {
         $survey = $this->db
             ->where('id', (int) $survey_id)
@@ -420,8 +467,47 @@ class Stakeholder_survey_model extends CI_Model
                     $errors[] = 'Select no more than ' . $maximum . ' option(s) for this checkbox question.';
                     continue;
                 }
+
+                $submitted_ranks = isset($rank_answers[$question_id]) ? $rank_answers[$question_id] : array();
+                if (!is_array($submitted_ranks)) {
+                    $errors[] = 'Invalid checkbox rankings.';
+                    continue;
+                }
+                $rank_by_option = array();
+                $invalid_ranking = false;
+                foreach ($submitted_ranks as $raw_option_id => $raw_rank) {
+                    if (
+                        !ctype_digit((string) $raw_option_id)
+                        || !in_array((int) $raw_option_id, $selected_ids, true)
+                        || !is_scalar($raw_rank)
+                        || !ctype_digit((string) $raw_rank)
+                    ) {
+                        $invalid_ranking = true;
+                        break;
+                    }
+                    $rank = (int) $raw_rank;
+                    if ($rank < 1 || $rank > $selected_count) {
+                        $invalid_ranking = true;
+                        break;
+                    }
+                    $rank_by_option[(int) $raw_option_id] = $rank;
+                }
+                if ($invalid_ranking || count($rank_by_option) !== $selected_count) {
+                    $errors[] = 'Assign a rank to every selected checkbox option.';
+                    continue;
+                }
+                if (count(array_unique(array_values($rank_by_option))) !== $selected_count) {
+                    $errors[] = 'Checkbox option ranks must be unique.';
+                    continue;
+                }
+                asort($rank_by_option, SORT_NUMERIC);
+                $ranked_ids = array_map('intval', array_keys($rank_by_option));
+
                 if (!empty($selected_ids)) {
-                    $clean_answers[$question_id] = implode(',', $selected_ids);
+                    $clean_answers[$question_id] = json_encode(array(
+                        'format' => 'ranked_v1',
+                        'selected_ids' => $ranked_ids
+                    ));
                 }
                 continue;
             }

@@ -51,6 +51,17 @@
     <?php elseif ($result['question']['question_type'] === 'RADIO' || $result['question']['question_type'] === 'CHECKBOX'): ?>
       <?php foreach ($result['summary'] as $option): ?>
         <span><?= htmlspecialchars($option['label']); ?>: <?= (int) $option['count']; ?></span>
+        <?php if ($result['question']['question_type'] === 'CHECKBOX'): ?>
+          <?php if (!empty($option['rank_counts'])): ?>
+            <br><small>Rank distribution:
+              <?php $rank_index = 0; foreach ($option['rank_counts'] as $rank => $rank_count): ?>
+                <?= $rank_index++ > 0 ? ' | ' : ''; ?><?= (int) $rank; ?>: <?= (int) $rank_count; ?>
+              <?php endforeach; ?>
+            </small>
+          <?php else: ?>
+            <br><small>No ranked responses</small>
+          <?php endif; ?>
+        <?php endif; ?>
         <?php if (!empty($option['label_indonesian'])): ?>
           <br><small><em><?= htmlspecialchars($option['label_indonesian']); ?></em></small>
         <?php endif; ?>

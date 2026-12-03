@@ -558,6 +558,36 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       font-size: 13px;
     }
 
+    .ranked-choice-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 112px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .ranked-choice-row .choice-option {
+      margin: 0;
+    }
+
+    .rank-choice-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .rank-choice-control select {
+      min-width: 62px;
+      padding: 8px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+    }
+
     .checkbox-error {
       display: none;
       margin: 8px 0 0;
@@ -919,19 +949,20 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                 <?php else: ?>
                 Choose any number of options.
                 <?php endif; ?>
+                Rank every selected option (1 = highest priority).
               </span>
               <span><span data-checkbox-count>0</span> selected</span>
             </div>
-            <?php
-                  $old_checkbox_answers = isset($old_answers[$question['id']])
-                    ? (is_array($old_answers[$question['id']]) ? $old_answers[$question['id']] : explode(',', (string) $old_answers[$question['id']]))
-                    : array();
-                ?>
             <?php foreach ($question['options'] as $option): ?>
             <?php
                     $input_id = 'q' . (int) $question['id'] . '-checkbox-' . (int) $option['id'];
-                    $checked = in_array((string) $option['id'], array_map('strval', $old_checkbox_answers), true);
+                    $rank_input_id = $input_id . '-rank';
+                    $checked = in_array((int) $option['id'], isset($old_checkbox_answers[$question['id']]) ? $old_checkbox_answers[$question['id']] : array(), true);
+                    $old_rank = isset($old_rank_answers[$question['id']][(int) $option['id']])
+                      ? (int) $old_rank_answers[$question['id']][(int) $option['id']]
+                      : '';
                   ?>
+            <div class="ranked-choice-row">
             <label class="choice-option" for="<?= $input_id; ?>">
               <input id="<?= $input_id; ?>" type="checkbox" name="answers[<?= (int) $question['id']; ?>][]"
                 value="<?= (int) $option['id']; ?>" <?= $checked ? 'checked' : ''; ?>>
@@ -945,6 +976,17 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                 </span>
               </span>
             </label>
+            <label class="rank-choice-control" for="<?= $rank_input_id; ?>">
+              Rank
+              <select id="<?= $rank_input_id; ?>" name="rank_answers[<?= (int) $question['id']; ?>][<?= (int) $option['id']; ?>]"
+                data-rank-choice <?= $checked ? '' : 'disabled'; ?>>
+                <option value="">--</option>
+                <?php for ($rank = 1; $rank <= count($question['options']); $rank++): ?>
+                <option value="<?= $rank; ?>" <?= (string) $old_rank === (string) $rank ? 'selected' : ''; ?>><?= $rank; ?></option>
+                <?php endfor; ?>
+              </select>
+            </label>
+            </div>
             <?php endforeach; ?>
             <p class="checkbox-error" data-checkbox-error role="alert"></p>
           </div>
@@ -1029,6 +1071,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       }
 
       function updateCheckboxGroup(group, showError) {
+        var choices = group.querySelectorAll('input[type="checkbox"]');
         var selectedCount = group.querySelectorAll('input[type="checkbox"]:checked').length;
         var min = parseInt(group.getAttribute('data-checkbox-min'), 10) || 0;
         var maxValue = group.getAttribute('data-checkbox-max');
@@ -1036,11 +1079,43 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         var count = group.querySelector('[data-checkbox-count]');
         var error = group.querySelector('[data-checkbox-error]');
         var message = '';
+        var ranks = [];
+        var missingRank = false;
+
+        choices.forEach(function (choice) {
+          var row = choice.closest('.ranked-choice-row');
+          var rankSelect = row ? row.querySelector('[data-rank-choice]') : null;
+          if (!rankSelect) return;
+          rankSelect.disabled = !choice.checked;
+          for (var optionIndex = 0; optionIndex < rankSelect.options.length; optionIndex++) {
+            var rankOption = rankSelect.options[optionIndex];
+            var rankValue = parseInt(rankOption.value, 10);
+            rankOption.disabled = choice.checked && !isNaN(rankValue) && rankValue > selectedCount;
+            if (rankOption.selected && rankOption.disabled) {
+              rankSelect.value = '';
+              missingRank = true;
+            }
+          }
+          if (choice.checked) {
+            if (rankSelect.value === '') {
+              missingRank = true;
+            } else {
+              ranks.push(parseInt(rankSelect.value, 10));
+            }
+          }
+        });
 
         if (selectedCount < min) {
           message = 'Please select at least ' + min + ' option(s).';
         } else if (max !== null && selectedCount > max) {
           message = 'Please select no more than ' + max + ' option(s).';
+        } else if (missingRank || ranks.length !== selectedCount) {
+          message = 'Assign a rank to every selected option.';
+        } else if (
+          ranks.some(function (rank) { return rank < 1 || rank > selectedCount; })
+          || new Set(ranks).size !== ranks.length
+        ) {
+          message = 'Ranks must be unique and run from 1 to ' + selectedCount + '.';
         }
 
         if (count) count.textContent = selectedCount;
@@ -1064,8 +1139,11 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         for (var index = 0; index < groups.length; index++) {
           if (!updateCheckboxGroup(groups[index], true)) {
             event.preventDefault();
-            var firstChoice = groups[index].querySelector('input[type="checkbox"]');
-            if (firstChoice) firstChoice.focus();
+            var firstInvalidRank = groups[index].querySelector('input[type="checkbox"]:checked');
+            if (firstInvalidRank) {
+              var rankSelect = firstInvalidRank.closest('.ranked-choice-row').querySelector('[data-rank-choice]');
+              if (rankSelect) rankSelect.focus();
+            }
             return;
           }
         }

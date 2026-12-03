@@ -93,6 +93,7 @@ $render_hidden = function ($name, $value) use (&$render_hidden, $escape) {
       <form method="post" action="<?= base_url('stakeholder_survey/complete/' . (int) $survey['id']); ?>">
         <?php $render_hidden('answers', $answers); ?>
         <?php $render_hidden('matrix_answers', $matrix_answers); ?>
+        <?php $render_hidden('rank_answers', $rank_answers); ?>
         <div class="actions">
           <button class="button button-secondary" type="submit"
             formaction="<?= base_url('stakeholder_survey/edit_answers/' . (int) $survey['id']); ?>">
