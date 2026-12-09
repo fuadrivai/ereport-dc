@@ -283,7 +283,7 @@ class Schedule extends CI_Controller
             }
 
             $session_id = (int) $this->input->post('session_id');
-            $session = $this->db->select('s.*, d.report_distribution_id, d.is_active')
+            $session = $this->db->select('s.*, d.report_distribution_id, d.distribution_date, d.is_active')
                 ->from('report_distribution_sessions s')
                 ->join('report_distribution_dates d', 'd.id = s.report_distribution_date_id')
                 ->where('s.id', $session_id)->where('s.is_active', 1)->where('d.is_active', 1)
@@ -301,9 +301,35 @@ class Schedule extends CI_Controller
                 return;
             }
 
+            $calendar_updated = false;
+            $previous_session = null;
+            if (!empty($booking['google_calendar_event_id']) && (int) $booking['session_id'] !== $session_id) {
+                $previous_session = $this->db->select('d.distribution_date, s.start_time, s.end_time')
+                    ->from('report_distribution_sessions s')
+                    ->join('report_distribution_dates d', 'd.id = s.report_distribution_date_id')
+                    ->where('s.id', $booking['session_id'])
+                    ->get()->row_array();
+                if (empty($previous_session)) {
+                    j(array('status' => 'gagal', 'data' => 'Jadwal booking sebelumnya tidak ditemukan'));
+                    return;
+                }
+
+                if (!$this->update_booking_calendar_event($booking['google_calendar_event_id'], $session)) {
+                    j(array('status' => 'gagal', 'data' => 'Google Calendar gagal diperbarui. Jadwal booking tidak diubah.'));
+                    return;
+                }
+                $calendar_updated = true;
+            }
+
             $saved = $this->db->where('id', $booking_id)
                 ->where("TRIM(LOWER(status)) = 'booked'", null, false)
                 ->update('report_distribution_bookings', array('session_id' => $session_id));
+            $saved = $saved && $this->db->affected_rows() > 0;
+            if (!$saved && $calendar_updated &&
+                !$this->update_booking_calendar_event($booking['google_calendar_event_id'], $previous_session)) {
+                j(array('status' => 'gagal', 'data' => 'Jadwal booking gagal disimpan dan Google Calendar gagal dikembalikan ke jadwal semula.'));
+                return;
+            }
             j(array('status' => $saved ? 'ok' : 'gagal', 'data' => $saved ? 'Jadwal booking berhasil diubah' : 'Jadwal booking gagal diubah'));
         }
 
@@ -321,7 +347,7 @@ class Schedule extends CI_Controller
                 return;
             }
 
-            if ($booking['status'] === 'BOOKED' && !empty($booking['google_calendar_event_id']) &&
+            if (!empty($booking['google_calendar_event_id']) &&
                 !$this->delete_booking_calendar_event($booking['google_calendar_event_id'])) {
                 j(array('status' => 'gagal', 'data' => 'Event Google Calendar gagal dihapus. Data booking tidak dihapus.'));
                 return;
@@ -350,18 +376,18 @@ class Schedule extends CI_Controller
             return $slots;
         }
 
-        private function delete_booking_calendar_event($event_id)
+        private function get_booking_calendar_service()
         {
             if (!$this->config->item('google_calendar_enabled')) {
-                log_message('error', 'Booking cancellation Calendar Error: Google Calendar is disabled.');
-                return false;
+                log_message('error', 'Booking Calendar Error: Google Calendar is disabled.');
+                return null;
             }
 
             $credentials_path = $this->config->item('google_calendar_credentials');
             $calendar_id = $this->config->item('google_calendar_id');
-            if ($credentials_path === '' || !is_readable($credentials_path) || $calendar_id === '') {
-                log_message('error', 'Booking cancellation Calendar Error: Calendar credentials or ID is missing.');
-                return false;
+            if (empty($credentials_path) || !is_readable($credentials_path) || empty($calendar_id)) {
+                log_message('error', 'Booking Calendar Error: Calendar credentials or ID is missing.');
+                return null;
             }
 
             try {
@@ -372,14 +398,61 @@ class Schedule extends CI_Controller
                 if ($subject !== '') {
                     $client->setSubject($subject);
                 }
-                $calendar = new \Google\Service\Calendar($client);
-                $calendar->events->delete($calendar_id, $event_id);
+                return new \Google\Service\Calendar($client);
+            } catch (\Exception $exception) {
+                log_message('error', 'Booking Calendar Error: ' . $exception->getMessage());
+                return null;
+            }
+        }
+
+        private function update_booking_calendar_event($event_id, $session)
+        {
+            $calendar = $this->get_booking_calendar_service();
+            if ($calendar === null) {
+                return false;
+            }
+
+            try {
+                $timezone = $this->config->item('google_calendar_timezone') ?: 'Asia/Jakarta';
+                $timezone_object = new \DateTimeZone($timezone);
+                $start_datetime = new \DateTime($session['distribution_date'] . ' ' . $session['start_time'], $timezone_object);
+                $end_datetime = new \DateTime($session['distribution_date'] . ' ' . $session['end_time'], $timezone_object);
+                $event = new \Google\Service\Calendar\Event(array(
+                    'start' => array('dateTime' => $start_datetime->format('c'), 'timeZone' => $timezone),
+                    'end' => array('dateTime' => $end_datetime->format('c'), 'timeZone' => $timezone)
+                ));
+                $updated_event = $calendar->events->patch(
+                    $this->config->item('google_calendar_id'),
+                    $event_id,
+                    $event,
+                    array('sendUpdates' => 'all')
+                );
+                if ($updated_event->getId() !== $event_id) {
+                    log_message('error', 'Booking reschedule Calendar Error: Updated event ID does not match the booking.');
+                    return false;
+                }
+                return true;
+            } catch (\Exception $exception) {
+                log_message('error', 'Booking reschedule Calendar Error: ' . $exception->getMessage());
+                return false;
+            }
+        }
+
+        private function delete_booking_calendar_event($event_id)
+        {
+            $calendar = $this->get_booking_calendar_service();
+            if ($calendar === null) {
+                return false;
+            }
+
+            try {
+                $calendar->events->delete($this->config->item('google_calendar_id'), $event_id);
                 return true;
             } catch (\Exception $exception) {
                 if (in_array((int) $exception->getCode(), array(404, 410), true)) {
                     return true;
                 }
-                log_message('error', 'Booking cancellation Calendar Error: ' . $exception->getMessage());
+                log_message('error', 'Booking Calendar Error: ' . $exception->getMessage());
                 return false;
             }
         }

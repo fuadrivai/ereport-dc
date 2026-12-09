@@ -166,12 +166,14 @@
         $.post(bookingUpdateUrl, {
             booking_id: bookingId,
             action: action
-        }, function (response) {
+        }).done(function (response) {
             if (response.status === 'ok') {
                 window.location.reload();
             } else {
                 noti('danger', response.data);
             }
+        }).fail(function () {
+            noti('danger', 'Terjadi kesalahan saat menghubungi server. Silakan coba lagi.');
         });
     }
 
@@ -206,7 +208,7 @@
             table.draw();
         });
 
-        $('.edit-booking').on('click', function () {
+        $('#booking-management-table').on('click', '.edit-booking', function () {
             var booking = $(this).data('booking'),
                 slots = bookingSlots[booking.report_distribution_id] || [],
                 options = '';
@@ -227,37 +229,41 @@
 
         $('#booking-edit-form').on('submit', function (event) {
             event.preventDefault();
-            $.post(bookingUpdateUrl, $(this).serialize(), function (response) {
+            $.post(bookingUpdateUrl, $(this).serialize()).done(function (response) {
                 if (response.status === 'ok') {
                     window.location.reload();
                 } else {
                     noti('danger', response.data);
                 }
+            }).fail(function () {
+                noti('danger', 'Terjadi kesalahan saat menghubungi server. Silakan coba lagi.');
             });
         });
 
-        $('.cancel-booking').on('click', function () {
+        $('#booking-management-table').on('click', '.cancel-booking', function () {
             if (window.confirm('Cancel this booking?')) {
                 submitBookingAction($(this).data('id'), 'cancel');
             }
         });
 
-        $('.complete-booking').on('click', function () {
+        $('#booking-management-table').on('click', '.complete-booking', function () {
             if (window.confirm('Confirm this student has attended?')) {
                 submitBookingAction($(this).data('id'), 'complete');
             }
         });
 
-        $('.delete-booking').on('click', function () {
+        $('#booking-management-table').on('click', '.delete-booking', function () {
             if (window.confirm('Delete this booking record permanently?')) {
                 $.post(bookingDeleteUrl, {
                     booking_id: $(this).data('id')
-                }, function (response) {
+                }).done(function (response) {
                     if (response.status === 'ok') {
                         window.location.reload();
                     } else {
                         noti('danger', response.data);
                     }
+                }).fail(function () {
+                    noti('danger', 'Terjadi kesalahan saat menghubungi server. Silakan coba lagi.');
                 });
             }
         });
