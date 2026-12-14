@@ -273,7 +273,7 @@ class N_pengetahuan extends CI_Controller {
         //query utama import
         $pc_bawa = explode("-", $bawa);
         $detil_guru = $this->db->query("SELECT 
-                                         a.id_guru, b.nama nmmapel, b.lang, b.kkm, c.nama nmkelas, d.nama nmguru
+                                         a.id_guru, b.nama nmmapel, b.lang, b.kkm, c.nama nmkelas, c.tingkat, d.nama nmguru
                                          FROM t_guru_mapel a
                                          INNER JOIN m_mapel b ON a.id_mapel = b.id 
                                          INNER JOIN m_kelas c ON a.id_kelas = c.id
@@ -299,14 +299,11 @@ class N_pengetahuan extends CI_Controller {
                                 AND a.tasm = '".$this->d['tasm']."'
                                 ORDER BY d.id")->result_array();
         
-        $q_kd_guru_ini = $this->db->query("SELECT a.* 
-                                    FROM t_mapel_kd a
-                                    LEFT JOIN m_kelas b ON a.tingkat = b.tingkat
-                                    WHERE a.id_guru = '".$this->d['admkonid']."'
-                                    AND a.id_mapel = '".$pc_bawa[0]."'
-                                    AND b.id = ".$pc_bawa[1]." 
-                                    AND a.semester = '".$this->d['semester']."'
-                                    AND a.jenis = 'P'")->result_array();
+        $q_kd_guru_ini = $this->get_kd_pengetahuan($pc_bawa[0], $detil_guru['tingkat']);
+        if (empty($q_kd_guru_ini)) {
+            show_error('KD masih kosong. Silakan diisi', 400);
+            return;
+        }
         $q_siswa_kelas = $this->db->query("SELECT a.id_siswa, b.nama nmsiswa FROM t_kelas_siswa_reguler a LEFT JOIN m_siswa b ON a.id_siswa = b.id WHERE a.id_kelas = '".$pc_bawa[1]."' AND a.ta = '".$this->d['tahun']."'")->result_array();
 
         $d_kd = array();
@@ -464,8 +461,6 @@ class N_pengetahuan extends CI_Controller {
 
                     }
                     
-                } else {
-                    exit("KD masih kosong. Silakan diisi");
                 }
                 $txt_desk = array();
                 foreach ($desk as $r => $s) {
@@ -614,14 +609,12 @@ class N_pengetahuan extends CI_Controller {
                                         INNER JOIN m_mapel b ON a.id_mapel = b.id 
                                         INNER JOIN m_kelas c ON a.id_kelas = c.id 
                                         WHERE a.id  = '$id_guru_mapel'")->row_array();
-        $list_kd = $this->db->query("SELECT * FROM t_mapel_kd 
-                                    WHERE id_guru = '".$detil_mp['id_guru']."'
-                                    AND id_mapel = '".$detil_mp['id_mapel']."'
-                                    AND tingkat = '".$detil_mp['tingkat']."'
-                                    AND jenis = 'P'
-                                    AND semester = '".$this->d['semester']."'");
-        $d_list_kd = $list_kd->result_array();
-        $j_list_kd = $list_kd->num_rows();
+        $d_list_kd = $this->get_kd_pengetahuan($detil_mp['id_mapel'], $detil_mp['tingkat']);
+        $j_list_kd = count($d_list_kd);
+        if ($j_list_kd === 0) {
+            show_error('KD masih kosong. Silakan diisi', 400);
+            return;
+        }
 
         $q_siswa_kelas = $this->db->query("SELECT a.id_siswa FROM t_kelas_siswa_reguler a WHERE a.id_kelas = '".$id_kelas."' AND a.ta = '".$this->d['tahun']."'");
         $d_list_siswa = $q_siswa_kelas->result_array();        
@@ -670,6 +663,13 @@ class N_pengetahuan extends CI_Controller {
                 exit;
             }
 
+            $idx_mulai_uts = $idx_kolom_mulai + $j_list_kd;
+            if ($_sheet->getCell($this->kolom_xl[$idx_mulai_uts].'7')->getCalculatedValue() !== 'UTS'
+                || $_sheet->getCell($this->kolom_xl[$idx_mulai_uts + 1].'7')->getCalculatedValue() !== 'UAS') {
+                show_error('Format KD pada file Excel tidak sesuai. Silakan unduh file Excel terbaru.', 400);
+                return;
+            }
+
             $data = array();
 
             //ambil id_siwa mumet
@@ -680,13 +680,24 @@ class N_pengetahuan extends CI_Controller {
             $id_mapel = $detil_mp['id_mapel'];
 
             for ($b = $idx_baris_mulai; $b < $idx_baris_selesai; $b++) {
+                $remaining_kd = array();
+                foreach ($d_list_kd as $kd) {
+                    $remaining_kd['h-'.$kd['id']] = true;
+                }
+                for ($k = $idx_kolom_mulai; $k < $idx_kolom_hide; $k++) {
+                    $hidden_kd = $_sheet->getCell($this->kolom_xl[$k + $j_list_kd + 5].$b)->getCalculatedValue();
+                    if (!isset($remaining_kd[$hidden_kd])) {
+                        show_error('Format KD pada file Excel tidak sesuai. Silakan unduh file Excel terbaru.', 400);
+                        return;
+                    }
+                    unset($remaining_kd[$hidden_kd]);
+                }
+
                 $idx_klm = $j_list_kd + 6;
                 $va_xy_id_siswa = $_sheet->getCell($this->kolom_xl[$idx_klm].$b)->getCalculatedValue();
                 $id_siswa = $va_xy_id_siswa;
 
                 //ngitung mulai sik uas
-                $idx_mulai_uts = $idx_kolom_mulai+($j_list_kd);
-
                 $xy_nilai_uts = $_sheet->getCell($this->kolom_xl[($idx_mulai_uts)].$b)->getCalculatedValue();
                 $xy_nilai_uas = $_sheet->getCell($this->kolom_xl[($idx_mulai_uts+1)].$b)->getCalculatedValue();
                 $xy_nilai_catatan = $_sheet->getCell($this->kolom_xl[($idx_mulai_uts+3)].$b)->getCalculatedValue();
@@ -935,12 +946,7 @@ class N_pengetahuan extends CI_Controller {
                                         INNER JOIN m_mapel b ON a.id_mapel = b.id 
                                         INNER JOIN m_kelas c ON a.id_kelas = c.id 
                                         WHERE a.id  = '$id'")->row_array();
-        $this->d['list_kd'] = $this->db->query("SELECT * FROM t_mapel_kd 
-                                    WHERE id_guru = '".$this->d['detil_mp']['id_guru']."'
-                                    AND id_mapel = '".$this->d['detil_mp']['id_mapel']."'
-                                    AND tingkat = '".$this->d['detil_mp']['tingkat']."'
-                                    AND semester = '".$this->d['semester']."'
-                                    AND jenis = 'P'")->result_array();
+        $this->d['list_kd'] = $this->get_kd_pengetahuan($this->d['detil_mp']['id_mapel'], $this->d['detil_mp']['tingkat']);
                                     
         //echo $this->db->last_query();
         //exit;
@@ -960,13 +966,16 @@ class N_pengetahuan extends CI_Controller {
                                         INNER JOIN m_mapel b ON a.id_mapel = b.id 
                                         INNER JOIN m_kelas c ON a.id_kelas = c.id 
                                         WHERE a.id  = '$id'")->row_array();
-        $this->d['list_kd'] = $this->db->query("SELECT * FROM t_mapel_kd 
-                                    WHERE id_mapel = '".$this->d['detil_mp']['id_mapel']."'
-                                    AND tingkat = '".$this->d['detil_mp']['tingkat']."'
-                                    AND semester = '".$this->d['semester']."'
-                                    AND jenis = 'P'")->result_array();
+        $this->d['list_kd'] = $this->get_kd_pengetahuan($this->d['detil_mp']['id_mapel'], $this->d['detil_mp']['tingkat']);
 
         j($this->d['list_kd']);
         exit;
+    }
+
+    private function get_kd_pengetahuan($id_mapel, $tingkat) {
+        return $this->db->query("SELECT * FROM t_mapel_kd
+                                WHERE id_mapel = ? AND tingkat = ?
+                                AND semester = ? AND jenis = 'P'
+                                ORDER BY id ASC", array($id_mapel, $tingkat, $this->d['semester']))->result_array();
     }
 }

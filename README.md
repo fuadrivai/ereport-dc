@@ -15,3 +15,6 @@
 ### Stakeholder survey
 - Draft tersimpan sementara di `sessionStorage` tab browser, terpisah menurut akun, siswa, dan survei. Draft bukan respons terkirim dan tidak berpindah perangkat; jika penyimpanan diblokir, isi survei hingga selesai tanpa refresh.
 - Jawaban RADIO dengan alasan disimpan sebagai JSON di kolom `stakeholder_survey_answers.answer` yang sudah ada; jawaban RADIO lama berupa ID tetap dapat dibaca. Snapshot respons menyimpan tampilan jawaban pada saat konfirmasi.
+
+### Excel nilai pengetahuan
+- Daftar KD mengikuti mata pelajaran, tingkat, dan semester, termasuk KD yang dibuat guru lain. Jika daftar KD berubah atau file lama ditolak, unduh ulang Excel sebelum mengisi dan mengunggah nilai.
