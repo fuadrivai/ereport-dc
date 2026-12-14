@@ -3,6 +3,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Stakeholder_survey_model extends CI_Model
 {
+    public function decode_answer($answer)
+    {
+        $decoded = json_decode((string) $answer, true);
+        if (is_array($decoded) && isset($decoded['radio_option'], $decoded['reason'])
+            && is_string($decoded['radio_option']) && is_string($decoded['reason'])) {
+            return array('answer' => $decoded['radio_option'], 'comment' => $decoded['reason']);
+        }
+        return array('answer' => (string) $answer, 'comment' => '');
+    }
+
     private function text_length($value)
     {
         return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
@@ -113,12 +123,16 @@ class Stakeholder_survey_model extends CI_Model
         }
 
         $answers = $this->db
-            ->where('response_id', (int) $response['id'])
-            ->get('stakeholder_survey_answers')
+            ->select('a.question_id, a.answer, q.question_type')
+            ->from('stakeholder_survey_answers a')
+            ->join('stakeholder_survey_questions q', 'q.id = a.question_id')
+            ->where('a.response_id', (int) $response['id'])
+            ->get()
             ->result_array();
         $old_answers = array();
         foreach ($answers as $answer) {
-            $old_answers[(int) $answer['question_id']] = $answer['answer'];
+            $old_answers[(int) $answer['question_id']] = $answer['question_type'] === 'RADIO'
+                ? $this->decode_answer($answer['answer'])['answer'] : $answer['answer'];
         }
         return $old_answers;
     }
@@ -135,14 +149,19 @@ class Stakeholder_survey_model extends CI_Model
         }
 
         $answers = $this->db
-            ->select('question_id, answer_comment')
-            ->where('response_id', (int) $response['id'])
-            ->where('answer_comment IS NOT NULL', null, false)
-            ->get('stakeholder_survey_answers')
+            ->select('a.question_id, a.answer')
+            ->from('stakeholder_survey_answers a')
+            ->join('stakeholder_survey_questions q', 'q.id = a.question_id')
+            ->where('a.response_id', (int) $response['id'])
+            ->where('q.question_type', 'RADIO')
+            ->get()
             ->result_array();
         $comments = array();
         foreach ($answers as $answer) {
-            $comments[(int) $answer['question_id']] = $answer['answer_comment'];
+            $decoded = $this->decode_answer($answer['answer']);
+            if ($decoded['comment'] !== '') {
+                $comments[(int) $answer['question_id']] = $decoded['comment'];
+            }
         }
         return $comments;
     }
@@ -171,7 +190,7 @@ class Stakeholder_survey_model extends CI_Model
                 if (
                     $question['question_type'] === 'RADIO'
                     && !empty($question['comment_prompt'])
-                    && empty($old_comments[$question_id])
+                    && (!isset($old_comments[$question_id]) || trim($old_comments[$question_id]) === '')
                 ) {
                     return true;
                 }
@@ -600,6 +619,11 @@ class Stakeholder_survey_model extends CI_Model
             }
 
             if ($value === '') {
+                if ($question['question_type'] === 'RADIO'
+                    && isset($comment_answers[$question_id])
+                    && trim((string) $comment_answers[$question_id]) !== '') {
+                    $errors[] = 'Please select an option for your reason.';
+                }
                 continue;
             }
 
@@ -725,11 +749,20 @@ class Stakeholder_survey_model extends CI_Model
         }
 
         foreach ($clean_answers as $question_id => $answer) {
+            if (isset($clean_comment_answers[$question_id])) {
+                $answer = json_encode(array(
+                    'radio_option' => (string) $answer,
+                    'reason' => $clean_comment_answers[$question_id]
+                ), JSON_UNESCAPED_UNICODE);
+                if ($answer === false || strlen($answer) > 65535) {
+                    $this->db->trans_rollback();
+                    return array('ok' => false, 'error' => 'Survey reason could not be saved.');
+                }
+            }
             $this->db->insert('stakeholder_survey_answers', array(
                 'response_id' => $response_id,
                 'question_id' => (int) $question_id,
                 'answer' => $answer,
-                'answer_comment' => isset($clean_comment_answers[$question_id]) ? $clean_comment_answers[$question_id] : null,
                 'created_at' => $now
             ));
         }
@@ -1028,7 +1061,18 @@ class Stakeholder_survey_model extends CI_Model
                     ->where_in('response_id', $response_ids)
                     ->get('stakeholder_survey_answers')
                     ->result_array();
+                $radio_question_ids = array();
+                foreach ($questions as $question) {
+                    if ($question['question_type'] === 'RADIO') {
+                        $radio_question_ids[(int) $question['id']] = true;
+                    }
+                }
                 foreach ($ans_rows as $ans) {
+                    if (isset($radio_question_ids[(int) $ans['question_id']])) {
+                        $decoded = $this->decode_answer($ans['answer']);
+                        $ans['answer'] = $decoded['answer'];
+                        $ans['answer_comment'] = $decoded['comment'];
+                    }
                     $answers_by_q[(int) $ans['question_id']][] = $ans;
                 }
 
@@ -1287,7 +1331,7 @@ class Stakeholder_survey_model extends CI_Model
                     $row['ranked_summary'] = $ranked_summary;
                 }
 
-                if ($qtype === 'RADIO' && !empty($question['comment_prompt'])) {
+                if ($qtype === 'RADIO') {
                     foreach ($answers as $ans) {
                         $comment_text = isset($ans['answer_comment']) ? trim((string) $ans['answer_comment']) : '';
                         if ($comment_text === '') {

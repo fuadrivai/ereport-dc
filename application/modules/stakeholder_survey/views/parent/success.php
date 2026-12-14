@@ -28,6 +28,7 @@ $escape = function ($value) {
   <main class="card">
     <div class="check" aria-hidden="true">&check;</div>
     <h1>Survey submitted successfully</h1>
+    <p id="draft-warning" role="alert" hidden></p>
     <section class="islamic-note" aria-label="Islamic words of thanks and prayers for our school">
       <strong>Alhamdulillah — All praise is to Allah</strong>
       <p>Jazakumullahu khairan for your valuable feedback and for supporting our school.</p>
@@ -35,5 +36,16 @@ $escape = function ($value) {
     </section>
     <a class="button" href="<?= $escape($report_url); ?>">View report card</a>
   </main>
+  <?php if (is_string($draft_key) && $draft_key !== ''): ?>
+  <script>
+    try {
+      sessionStorage.removeItem(<?= json_encode($draft_key, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
+    } catch (error) {
+      var warning = document.getElementById('draft-warning');
+      warning.hidden = false;
+      warning.textContent = 'Your survey was submitted, but the browser draft could not be removed. Clear this tab’s site data if needed.';
+    }
+  </script>
+  <?php endif; ?>
 </body>
 </html>

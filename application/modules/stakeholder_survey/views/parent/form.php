@@ -6,6 +6,22 @@ $year_start = substr($tahun['tahun'], 0, 4);
 $semester = substr($tahun['tahun'], -1);
 $academic_year = $year_start . '/' . ((int) $year_start + 1);
 $old_answers = is_array($old_answers) ? $old_answers : array();
+$old_rank_answers = is_array($old_rank_answers) ? $old_rank_answers : array();
+$old_checkbox_answers = array();
+foreach ($questions as $question) {
+    if ($question['question_type'] !== 'CHECKBOX') {
+        continue;
+    }
+    $id = (int) $question['id'];
+    $values = isset($old_answers[$id]) ? $old_answers[$id] : array();
+    $values = is_array($values) ? $values : explode(',', (string) $values);
+    $old_checkbox_answers[$id] = array_map('intval', $values);
+    if (!isset($old_rank_answers[$id]) && $question['is_ranked'] === 'Y') {
+        foreach ($values as $index => $option_id) {
+            $old_rank_answers[$id][(int) $option_id] = $index + 1;
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -799,8 +815,10 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       <?php if (!empty($survey_error)): ?>
       <div class="alert" role="alert"><?= $escape($survey_error); ?></div>
       <?php endif; ?>
+      <div class="alert" id="draft-notice" role="status" hidden></div>
 
       <form id="survey-form" method="post"
+        data-draft-key="<?= $escape($draft_key); ?>" data-server-answers="<?= $server_answers ? '1' : '0'; ?>"
         action="<?= base_url('stakeholder_survey/submit/' . (int) $survey['id']); ?>">
         <input type="hidden" name="report_type" value="<?= $escape($report_type); ?>">
 
@@ -808,6 +826,8 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         <fieldset
           class="question-card <?= $question['question_type'] === 'CHECKBOX' ? 'checkbox-question' : ''; ?> <?= $question['question_type'] === 'RATING_MATRIX' ? 'matrix-question' : ''; ?>"
           data-question
+          data-question-id="<?= (int) $question['id']; ?>"
+          data-signature="<?= hash('sha256', json_encode($question)); ?>"
           <?= $question['question_type'] === 'RATING_MATRIX' ? 'data-matrix-required="' . $question['is_required'] . '"' : ''; ?>>
           <legend class="question-title">
             <span>
@@ -949,7 +969,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                 <?php else: ?>
                 Choose any number of options.
                 <?php endif; ?>
-                Rank every selected option (1 = highest priority).
+                <?php if ($question['is_ranked'] === 'Y'): ?>Rank every selected option (1 = highest priority).<?php endif; ?>
               </span>
               <span><span data-checkbox-count>0</span> selected</span>
             </div>
@@ -962,7 +982,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                       ? (int) $old_rank_answers[$question['id']][(int) $option['id']]
                       : '';
                   ?>
-            <div class="ranked-choice-row">
+            <div class="ranked-choice-row"<?= $question['is_ranked'] === 'Y' ? '' : ' style="grid-template-columns: minmax(0, 1fr);"'; ?>>
             <label class="choice-option" for="<?= $input_id; ?>">
               <input id="<?= $input_id; ?>" type="checkbox" name="answers[<?= (int) $question['id']; ?>][]"
                 value="<?= (int) $option['id']; ?>" <?= $checked ? 'checked' : ''; ?>>
@@ -976,6 +996,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                 </span>
               </span>
             </label>
+            <?php if ($question['is_ranked'] === 'Y'): ?>
             <label class="rank-choice-control" for="<?= $rank_input_id; ?>">
               Rank
               <select id="<?= $rank_input_id; ?>" name="rank_answers[<?= (int) $question['id']; ?>][<?= (int) $option['id']; ?>]"
@@ -986,6 +1007,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
                 <?php endfor; ?>
               </select>
             </label>
+            <?php endif; ?>
             </div>
             <?php endforeach; ?>
             <p class="checkbox-error" data-checkbox-error role="alert"></p>
@@ -1014,6 +1036,20 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
             </label>
             <?php endforeach; ?>
           </div>
+          <?php if (!empty($question['comment_prompt'])): ?>
+          <div class="matrix-comment">
+            <label for="q<?= (int) $question['id']; ?>-reason">
+              <?= $escape($question['comment_prompt']); ?>
+              <?php if (!empty($question['comment_prompt_indonesian'])): ?>
+              <small class="indonesian-copy"><?= $escape($question['comment_prompt_indonesian']); ?></small>
+              <?php endif; ?>
+            </label>
+            <textarea id="q<?= (int) $question['id']; ?>-reason"
+              name="comment_answers[<?= (int) $question['id']; ?>]" rows="4" data-radio-reason
+              maxlength="<?= !empty($question['max_length']) ? (int) $question['max_length'] : 2000; ?>"><?= $escape(isset($old_comment_answers[$question['id']]) ? $old_comment_answers[$question['id']] : ''); ?></textarea>
+            <div class="character-count"><span data-character-count>0</span> / <?= !empty($question['max_length']) ? (int) $question['max_length'] : 2000; ?> characters</div>
+          </div>
+          <?php endif; ?>
 
           <?php else: ?>
           <?php $answer = isset($old_answers[$question['id']]) ? $old_answers[$question['id']] : ''; ?>
@@ -1044,10 +1080,102 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       var questions = document.querySelectorAll('[data-question]');
       var answeredCount = document.getElementById('answered-count');
       var progressValue = document.getElementById('progress-value');
+      var form = document.getElementById('survey-form');
+      var notice = document.getElementById('draft-notice');
+      var storageAvailable = true;
+
+      function showNotice(message) {
+        notice.hidden = false;
+        notice.textContent = message;
+      }
+
+      function storageWarning() {
+        storageAvailable = false;
+        showNotice('Browser draft storage is unavailable. Your unfinished answers may be lost on refresh; please complete and submit the survey.');
+      }
+
+      function controls(question) {
+        return question.querySelectorAll('input, textarea, select');
+      }
+
+      function saveDraft() {
+        if (!storageAvailable) return;
+        var draft = { version: 1, questions: {} };
+        questions.forEach(function (question) {
+          var fields = [];
+          controls(question).forEach(function (field) {
+            fields.push(field.type === 'checkbox' || field.type === 'radio' ? field.checked : field.value);
+          });
+          draft.questions[question.getAttribute('data-question-id')] = {
+            signature: question.getAttribute('data-signature'), fields: fields
+          };
+        });
+        try {
+          sessionStorage.setItem(form.getAttribute('data-draft-key'), JSON.stringify(draft));
+        } catch (error) {
+          storageWarning();
+        }
+      }
+
+      function restoreDraft() {
+        var raw;
+        try {
+          raw = sessionStorage.getItem(form.getAttribute('data-draft-key'));
+        } catch (error) {
+          storageWarning();
+          return;
+        }
+        if (!raw || form.getAttribute('data-server-answers') === '1') return;
+        var draft;
+        try {
+          draft = JSON.parse(raw);
+        } catch (error) {
+          showNotice('The saved draft could not be read. Please check your answers.');
+          return;
+        }
+        if (!draft || draft.version !== 1 || !draft.questions || typeof draft.questions !== 'object') {
+          showNotice('The saved draft could not be read. Please check your answers.');
+          return;
+        }
+        var changed = false;
+        var current = {};
+        questions.forEach(function (question) {
+          var id = question.getAttribute('data-question-id');
+          current[id] = true;
+          var saved = draft.questions[id];
+          var fields = controls(question);
+          if (!saved) {
+            changed = true;
+            return;
+          }
+          if (saved.signature !== question.getAttribute('data-signature') || !Array.isArray(saved.fields) || saved.fields.length !== fields.length) {
+            changed = true;
+            return;
+          }
+          var valid = Array.prototype.every.call(fields, function (field, index) {
+            var value = saved.fields[index];
+            if (field.type === 'checkbox' || field.type === 'radio') return typeof value === 'boolean';
+            if (typeof value !== 'string') return false;
+            return field.tagName !== 'SELECT' || Array.prototype.some.call(field.options, function (option) { return option.value === value; });
+          });
+          if (!valid) {
+            changed = true;
+            return;
+          }
+          fields.forEach(function (field, index) {
+            if (field.type === 'checkbox' || field.type === 'radio') field.checked = saved.fields[index];
+            else field.value = saved.fields[index];
+          });
+        });
+        Object.keys(draft.questions).forEach(function (id) { if (!current[id]) changed = true; });
+        if (changed) showNotice('Some questions changed. Their saved answers were not restored; please review the survey.');
+      }
 
       function updateProgress() {
         var answered = 0;
         questions.forEach(function (question) {
+          var reason = question.querySelector('[data-radio-reason]');
+          if (reason) reason.required = !!question.querySelector('input[type="radio"]:checked');
           var matrixRows = question.querySelectorAll('[data-matrix-item]');
           if (matrixRows.length) {
             var ratedItems = question.querySelectorAll('[data-matrix-item] input[type="radio"]:checked').length;
@@ -1109,7 +1237,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
           message = 'Please select at least ' + min + ' option(s).';
         } else if (max !== null && selectedCount > max) {
           message = 'Please select no more than ' + max + ' option(s).';
-        } else if (missingRank || ranks.length !== selectedCount) {
+        } else if (group.querySelector('[data-rank-choice]') && (missingRank || ranks.length !== selectedCount)) {
           message = 'Assign a rank to every selected option.';
         } else if (
           ranks.some(function (rank) { return rank < 1 || rank > selectedCount; })
@@ -1126,6 +1254,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         return message === '';
       }
 
+      restoreDraft();
       document.querySelectorAll('.checkbox-group').forEach(function (group) {
         updateCheckboxGroup(group, false);
         group.addEventListener('change', function () {
@@ -1134,7 +1263,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         });
       });
 
-      document.getElementById('survey-form').addEventListener('submit', function (event) {
+      form.addEventListener('submit', function (event) {
         var groups = document.querySelectorAll('.checkbox-group');
         for (var index = 0; index < groups.length; index++) {
           if (!updateCheckboxGroup(groups[index], true)) {
@@ -1149,13 +1278,14 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
         }
       });
 
-      document.querySelectorAll('.question-card input, .question-card textarea').forEach(function (input) {
-        input.addEventListener('change', updateProgress);
+      document.querySelectorAll('.question-card input, .question-card textarea, .question-card select').forEach(function (input) {
+        input.addEventListener('change', function () { updateProgress(); saveDraft(); });
         input.addEventListener('input', function () {
           var card = input.closest('.question-card');
           var counter = card ? card.querySelector('[data-character-count]') : null;
           if (counter) counter.textContent = input.value.length;
           updateProgress();
+          saveDraft();
         });
 
         if (input.tagName === 'TEXTAREA') {
@@ -1165,6 +1295,7 @@ $old_answers = is_array($old_answers) ? $old_answers : array();
       });
 
       updateProgress();
+      saveDraft();
     }());
   </script>
 </body>

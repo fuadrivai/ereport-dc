@@ -284,7 +284,7 @@
             <div class="col-sm-9">
               <textarea name="comment_prompt" id="comment_prompt" class="form-control" placeholder="Comment question in English"></textarea>
               <textarea name="comment_prompt_indonesian" id="comment_prompt_indonesian" class="form-control" style="margin-top:6px;" placeholder="Pertanyaan komentar dalam Bahasa Indonesia"></textarea>
-              <small class="help-block">The comment is optional for respondents.</small>
+              <small class="help-block" id="comment_prompt_help">The comment is optional for respondents.</small>
             </div>
           </div>
           <div class="form-group"><label class="col-sm-3">Target Classes</label>
@@ -442,10 +442,13 @@
     $('#rating_labels').toggle(type === 'RATING' || isRatingMatrix);
     $('#rating_scale_field').toggle(type === 'RATING');
     $('#matrix_items').toggle(isRatingMatrix);
-    $('#essay_limit').toggle(type === 'ESSAY' || isRatingMatrix);
-    $('#essay_limit_label').text(isRatingMatrix ? 'Max Comment Characters' : 'Max Characters');
+    $('#essay_limit').toggle(type === 'ESSAY' || isRatingMatrix || type === 'RADIO');
+    $('#essay_limit_label').text(isRatingMatrix || type === 'RADIO' ? 'Max Comment Characters' : 'Max Characters');
     $('#checkbox_limits').toggle(type === 'CHECKBOX');
-    $('#matrix_comment_prompt').toggle(isRatingMatrix);
+    $('#matrix_comment_prompt').toggle(isRatingMatrix || type === 'RADIO');
+    $('#comment_prompt_help').text(type === 'RADIO'
+      ? 'Optional prompt; if provided, respondents must give a reason when they select an option.'
+      : 'The comment is optional for respondents.');
   }
 
   function updateRatingLabelFields(labels, labelsIndonesian) {
