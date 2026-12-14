@@ -430,24 +430,27 @@ class N_pengetahuan extends CI_Controller {
                 $array1 = array();
                 $desk = array();
                 $klm = $kolom_awal;
+                $lang_mapel = $detil_guru['lang'];
                 if (!empty($d_kd)) {
                     foreach ($d_kd as $k => $v) {
                         $id_siswa = $ke;
                         $id_kd = $k;
                         $nilai1 = empty($dn["h"][$id_kd]['nilai']) ? "" : $dn["h"][$id_kd]['nilai'];
-                        $array1[] = $nilai1;
+                        $parts = explode("//", $nilai1, 2);
+                        if (isset($parts[1]) && $parts[0] !== '' && is_numeric($parts[0])) {
+                            $array1[] = $nilai1;
+                        }
                         $nilai_uh = empty($dn["h"][$id_kd]["nilai_angka"]) ? '' : $dn["h"][$id_kd]["nilai_angka"];
                         $objPHPExcel->getActiveSheet()->setCellValue($this->kolom_xl[$klm].$bds, $nilai_uh);
                         $klm++;
                     }
-                    $arrayh = max($array1);
-                    $arrayhmin = min($array1);
-                    $pc_nilai_hmin = explode("//", $arrayhmin);
-                    $pc_nilai_h = explode("//", $arrayh);
-                    $lang_mapel = $detil_guru['lang'];
-                    $_desk = nilai_pre($detil_guru['kkm'],$pc_nilai_h[0],$detil_guru['lang']);
-                    $do = do_lang($detil_guru['kkm'], $pc_nilai_h[0]);
-                    if (!empty($arrayh) && !empty($arrayh)){
+                    if (!empty($array1)) {
+                        $arrayh = max($array1);
+                        $arrayhmin = min($array1);
+                        $pc_nilai_hmin = explode("//", $arrayhmin, 2);
+                        $pc_nilai_h = explode("//", $arrayh, 2);
+                        $_desk = nilai_pre($detil_guru['kkm'],$pc_nilai_h[0],$detil_guru['lang']);
+                        $do = do_lang($detil_guru['kkm'], $pc_nilai_h[0]);
                         if ($lang_mapel == "eng"){
                     
                             $_desk1 = 'However, you '.$do.' continue to develop your comprehension on how to';

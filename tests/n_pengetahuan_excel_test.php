@@ -45,6 +45,9 @@ class TestDatabase {
             return new TestResult(array(array('id_siswa' => 7, 'nmsiswa' => 'Siswa')));
         }
         if (strpos($sql, 'FROM t_nilai a') !== false) {
+            if (strpos($sql, 'a.id_mapel_kd') !== false && isset($GLOBALS['daily_values'])) {
+                return new TestResult($GLOBALS['daily_values']);
+            }
             return new TestResult(array());
         }
         if (strpos($sql, 'REPLACE INTO t_nilai') === 0) {
@@ -81,21 +84,27 @@ class TestCell {
     public function __construct($value) { $this->value = $value; }
     public function getCalculatedValue() { return $this->value; }
 }
-class PHPExcel {
-    public $sheet;
-    public function __construct() { $this->sheet = new TestSheet(); }
-    public function getProperties() { return $this->sheet; }
-    public function setActiveSheetIndex($index) { return $this->sheet; }
-    public function getActiveSheet() { return $this->sheet; }
-    public function setActiveSheetIndexByName($name) { return $this->sheet; }
-}
-class PHPExcel_Style_Color { const COLOR_RED = 'red'; }
-class PHPExcel_Style_Alignment { const HORIZONTAL_CENTER = 'center'; }
-class PHPExcel_Style_Fill { const FILL_SOLID = 'solid'; }
-class PHPExcel_Style_Protection { const PROTECTION_UNPROTECTED = 'unprotected'; }
-class PHPExcel_IOFactory {
-    public static function createWriter($excel, $type) { return new TestWriter($excel); }
-    public static function createReaderForFile($file) { return new TestReader(); }
+if (isset($argv[1]) && $argv[1] === 'download_real') {
+    define('APPPATH', __DIR__ . '/../application/');
+    define('EXT', '.php');
+    require APPPATH . 'libraries/Excel.php';
+} else {
+    class PHPExcel {
+        public $sheet;
+        public function __construct() { $this->sheet = new TestSheet(); }
+        public function getProperties() { return $this->sheet; }
+        public function setActiveSheetIndex($index) { return $this->sheet; }
+        public function getActiveSheet() { return $this->sheet; }
+        public function setActiveSheetIndexByName($name) { return $this->sheet; }
+    }
+    class PHPExcel_Style_Color { const COLOR_RED = 'red'; }
+    class PHPExcel_Style_Alignment { const HORIZONTAL_CENTER = 'center'; }
+    class PHPExcel_Style_Fill { const FILL_SOLID = 'solid'; }
+    class PHPExcel_Style_Protection { const PROTECTION_UNPROTECTED = 'unprotected'; }
+    class PHPExcel_IOFactory {
+        public static function createWriter($excel, $type) { return new TestWriter($excel); }
+        public static function createReaderForFile($file) { return new TestReader(); }
+    }
 }
 class TestWriter {
     private $excel;
@@ -138,7 +147,16 @@ class TestPengetahuan extends N_pengetahuan {
 }
 
 $mode = isset($argv[1]) ? $argv[1] : '';
-if ($mode === 'download') {
+if ($mode === 'download_partial' || $mode === 'download_blank' || $mode === 'download_unscored' || $mode === 'download_real') {
+    $GLOBALS['daily_values'] = array(
+        array('nmsiswa' => 'Siswa', 'id_siswa' => 7, 'id_mapel_kd' => 1,
+            'nilai' => $mode === 'download_unscored' ? '//Topik A' : '85//Topik A')
+    );
+    if ($mode !== 'download_partial' && $mode !== 'download_real') {
+        $GLOBALS['daily_values'][] = array('nmsiswa' => 'Siswa', 'id_siswa' => 7, 'id_mapel_kd' => 5, 'nilai' => '//Topik B');
+    }
+}
+if ($mode === 'download' || $mode === 'download_partial' || $mode === 'download_blank' || $mode === 'download_unscored' || $mode === 'download_real') {
     (new TestPengetahuan())->import('16-25');
 }
 if ($mode === 'upload' || $mode === 'upload_old') {
@@ -183,6 +201,13 @@ $cells = json_decode(run_case('download'), true);
 check(is_array($cells), 'Unduhan tidak menghasilkan data spreadsheet.');
 check($cells['C7'] === '1.1' && $cells['D7'] === '1.4', 'Kolom KD unduhan tidak sesuai.');
 check($cells['E7'] === 'UTS' && $cells['I8'] === 7 && $cells['J8'] === 'h-1' && $cells['K8'] === 'h-5', 'Tata letak unduhan tidak sesuai untuk unggahan.');
+$cells = json_decode(run_case('download_partial'), true);
+check(is_array($cells) && $cells['C8'] === '85' && $cells['D8'] === '', 'Unduhan nilai parsial tidak valid.');
+check(strpos($cells['G8'], 'Topik A') !== false && strpos($cells['G8'], 'Topik B') === false, 'Deskripsi harus menggunakan KD yang memiliki nilai.');
+$cells = json_decode(run_case('download_blank'), true);
+check(is_array($cells) && strpos($cells['G8'], 'Topik B') === false, 'KD dengan nilai kosong tidak boleh masuk deskripsi.');
+$cells = json_decode(run_case('download_unscored'), true);
+check(is_array($cells) && $cells['G8'] === '' && $cells['H8'] === '', 'KD tanpa nilai tidak boleh menghasilkan deskripsi.');
 $sql = run_case('upload');
 check(strpos($sql, "'h', '1598', '1', '7', '80'") !== false, 'Nilai KD pertama tidak diunggah dengan benar.');
 check(strpos($sql, "'h', '1598', '5', '7', '90'") !== false, 'Nilai KD kedua tidak diunggah dengan benar.');
