@@ -187,6 +187,7 @@ function generate_menu($level, $is_wali = false)
 		                            <li><a href="' . base_url() . 'n_monthly"><i class="pe-7s-display2"></i><p>Monthly Report</p></a></li>
 		                            <li><a href="' . base_url() . 'keterampilan/homeroom"><i class="pe-7s-display2"></i><p>Keterampilan</p></a></li>
 		                            <li><a href="' . base_url() . 'pengumuman"><i class="pe-7s-bell"></i><p>Pengumuman</p></a></li>
+		                            <li><a href="' . base_url() . 'stakeholder_survey/homeroom"><i class="pe-7s-note2"></i><p>Stakeholder Survey</p></a></li>
 		                            <li><a href="' . base_url() . 'kehadiran"><i class="pe-7s-user"></i><p>Attendance</p></a></li>
 		                            <li><a href="' . base_url() . 'view_kelompok"><i class="pe-7s-date"></i><p>Projek P5</p></a></li>
 		                            <li class="dropdown">

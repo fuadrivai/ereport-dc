@@ -46,10 +46,14 @@
                                             $sk = $siswa_kelas[$j];
                                             ?>
                                             <?php if ($_th == $sk['ta']) { ?>
-                                                <?php if ($tglmid <= $today) { ?>
+                                                <?php $midterm_hidden = !empty($survey_hidden[$th['tahun']]['MIDTERM']); ?>
+                                                <?php if ($tglmid <= $today && !$midterm_hidden) { ?>
                                                     <a href="<?= base_url('cetak_raport_pts/cetak_dc/' . (int) $sk['id_siswa'] . '/' . rawurlencode($th['tahun'])); ?>" class="btn btn-success btn-sm"><i class="fa fa-print"></i> Midterm Report</a>
+                                                <?php } elseif ($tglmid <= $today && $midterm_hidden) { ?>
+                                                    <span class="label label-warning" style="display:inline-block; margin-right:4px; padding:6px 8px;"><i class="fa fa-lock"></i> Midterm Report (Stakeholder Survey belum diisi)</span>
                                                 <?php } ?>
-                                                <?php if ($tglfinal <= $today) { ?>
+                                                <?php $final_hidden = !empty($survey_hidden[$th['tahun']]['FINAL']); ?>
+                                                <?php if ($tglfinal <= $today && !$final_hidden) { ?>
                                                     <?php if($sk['tingkat'] == '1' || $sk['tingkat'] == '2' || $sk['tingkat'] == '3' || $sk['tingkat'] == '4' || $sk['tingkat'] == '5' || $sk['tingkat'] == '6'){ ?>
                                                         <a href="<?= base_url('cetak_raport/cetak_sd/' . (int) $sk['id_siswa'] . '/' . rawurlencode($th['tahun'])); ?>" class="btn btn-success btn-sm"><i  class="fa fa-print"></i> Final Raport</a>
                                                     <?php } else { ?>
@@ -57,6 +61,8 @@
                                                     <?php }?>
                                                     
                                                     <a href="<?= base_url('cetak_raport/cetak_projek/' . (int) $sk['id_siswa'] . '/' . rawurlencode($th['tahun'])); ?>" class="btn btn-success btn-sm"><i class="fa fa-print"></i> Report Project P5</a>
+                                                <?php } elseif ($tglfinal <= $today && $final_hidden) { ?>
+                                                    <span class="label label-warning" style="display:inline-block; margin-right:4px; padding:6px 8px;"><i class="fa fa-lock"></i> Final Report (Stakeholder Survey belum diisi)</span>
                                                 <?php } ?>
                                             <?php } ?>
                                         <?php } ?>
